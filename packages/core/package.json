@@ -10,5 +10,8 @@
     "build": "yarn run -T tsc -p tsconfig.json --noEmit",
     "test": "yarn run -T vitest run",
     "typecheck": "yarn run -T tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
   }
 }
