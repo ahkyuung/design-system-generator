@@ -31,6 +31,7 @@ apps/web ──▶ @dsg/core ──▶ zod
 e2e ──▶ apps/web(실행), @dsg/core(기대값 계산)
 ```
 
+- Next.js는 설치된 버전의 문서를 기준으로 쓴다. 기억하는 API와 다를 수 있으므로 화면·라우트·설정을 고치기 전에 `node_modules/next/dist/docs/`의 해당 문서를 읽는다. `next dev`가 `apps/web/AGENTS.md`를 자동으로 만드는 기능은 꺼 두었다(`next.config.ts`의 `agentRules`, `experimental.agentUpgrade`). 에이전트 입구는 루트 `AGENTS.md` 하나다.
 - `@dsg/core`는 순수 패키지다. 런타임 의존성은 입력 검증용 `zod` 하나만 허용한다([code/core-package.md](code/core-package.md)). Next.js, React, DB, Node 전용 API(`fs`, `crypto`)를 쓰지 않는다. 해시 함수처럼 환경마다 다른 것은 **주입**받는다.
 - `@dsg/checker`는 Node 내장 모듈만 쓰는 단일 파일이다(`CHK-07`).
 - `apps/web`만 DB와 네트워크를 안다.

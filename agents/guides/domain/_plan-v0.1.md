@@ -191,8 +191,6 @@
   - 루트 `README.md`를 §11 목차대로 다시 쓴다(지금 것은 하네스 단계용)
   - 전후 비교는 `examples/results/`의 실제 결과를 인용
   - 흐름 그림은 Mermaid
-  - 설계 결정 각 항목은 3~5줄, "무엇을 → 왜 → 대안과 버린 이유" 순서
-  - AI 사용 범위 문구는 스펙 그대로
 - **완료 조건**
   - [ ] 새로 클론한 임시 폴더에서 실행 방법대로 `yarn install && yarn build && yarn test`가 동작
   - [ ] README의 명령·경로가 실제와 일치 (`yarn doc-links`)

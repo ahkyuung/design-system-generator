@@ -9,6 +9,8 @@ const SECURITY_HEADERS = [
 const nextConfig: NextConfig = {
   transpilePackages: ['@dsg/core'],
   poweredByHeader: false,
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   headers: async () => [{ source: '/:path*', headers: SECURITY_HEADERS }],
 }
 
