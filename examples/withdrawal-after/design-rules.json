@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "include": [
+    "src/**/*.{tsx,jsx}"
+  ],
+  "exclude": [
+    "src/components/ui/**"
+  ],
+  "tokens": [
+    "background",
+    "foreground",
+    "card",
+    "card-foreground",
+    "popover",
+    "popover-foreground",
+    "primary",
+    "primary-foreground",
+    "secondary",
+    "secondary-foreground",
+    "muted",
+    "muted-foreground",
+    "accent",
+    "accent-foreground",
+    "destructive",
+    "destructive-foreground",
+    "border",
+    "input",
+    "ring",
+    "price-up",
+    "price-down",
+    "price-flat",
+    "status-success",
+    "status-success-foreground",
+    "status-warning",
+    "status-warning-foreground",
+    "status-danger",
+    "status-danger-foreground",
+    "status-info",
+    "status-info-foreground",
+    "status-neutral",
+    "status-neutral-foreground"
+  ],
+  "rules": {
+    "DS001": "error",
+    "DS002": "error",
+    "DS003": "error",
+    "DS004": "warn",
+    "DS005": "error",
+    "DS006": "warn",
+    "DS007": "error"
+  }
+}

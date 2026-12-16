@@ -24,7 +24,10 @@
       "!packages/checker/fixtures/**",
       "!packages/core/src/__snapshots__/**",
       "!packages/core/src/outputs/checkDesignRulesMjs.constant.ts",
-      "!tools/**/fixtures/**"
+      "!tools/**/fixtures/**",
+      "!examples/withdrawal-before/**",
+      "!examples/withdrawal-after/**",
+      "!examples/results/**"
     ]
   },
   "formatter": {

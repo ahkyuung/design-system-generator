@@ -37,7 +37,8 @@
     "e2e:lint": "node tools/e2e-lint.mjs",
     "skill-evals": "node tools/skill-evals/run.mjs",
     "cleanup": "node tools/cleanup.mjs",
-    "check:examples": "node -e \"const fs=require('node:fs');if(!['examples/withdrawal-before','examples/withdrawal-after'].some(p=>fs.existsSync(p))){console.log('check:examples: 대상 없음');process.exit(0)}console.error('check:examples: 아직 구현되지 않음(T9)');process.exit(1)\""
+    "build:examples": "node tools/build-examples.mjs",
+    "check:examples": "node tools/check-examples.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
