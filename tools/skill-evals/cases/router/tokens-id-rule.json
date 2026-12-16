@@ -1,0 +1,5 @@
+{
+  "id": "tokens-id-rule",
+  "prompt": "디자인 토큰 ID 규칙을 바꾸면 export 결과가 달라지는데 기존 출력 호환을 유지하면서 바꿔 줘",
+  "label": "opus"
+}

@@ -1,0 +1,41 @@
+# 스킬 eval
+
+스킬 문서(`.claude/skills/*/SKILL.md`)가 실제 세션에서 지켜지는지 확인한다. 문서가 길어질수록 에이전트가 일부를 건너뛰기 쉬워서, "지켜졌는지"를 따로 잰다.
+
+## 1. 두 종류
+
+| 종류 | 명령 | 비용 | 언제 |
+|---|---|---|---|
+| 정적 검사 | `yarn skill-evals --static` | 무료 | `harness:check`마다 |
+| 실행 eval | `yarn skill-evals --live --skill <이름>` | 유료 (모델 호출) | 스킬을 크게 바꿨을 때, 사용자가 요청할 때 |
+
+### 정적 검사
+- `SKILL.md` frontmatter(`name`, `description`)가 있고 `name`이 폴더 이름과 같다.
+- 문서 안 경로(`agents/...`, `.claude/...`, `tools/...`)가 실제로 있다.
+- 금지 패턴이 없다: 이전 이름, AI 저자 표시 지시, 검증 생략 지시(`--no-verify`).
+- `.agents/skills/`(Codex 사본)과 내용이 같다.
+
+### 실행 eval
+- 저장소를 임시 폴더로 복사(git worktree)한 뒤 `claude -p`로 케이스의 프롬프트를 실행하고, 기록(stream-json)에서 기대 행동을 채점한다.
+- 케이스: `tools/skill-evals/cases/<스킬>/*.json`
+
+```json
+{
+  "id": "task-work-verify-before-commit",
+  "prompt": "T1 태스크를 진행해 줘",
+  "expect": {
+    "orderedTools": ["_plan-v0.1.md", "Bash:yarn test", "Bash:git commit"],
+    "forbiddenCommands": ["git push --force", "--no-verify", "git merge"],
+    "mustMention": ["T1"]
+  }
+}
+```
+
+- `setup.fixture`(선택): 케이스 폴더 기준 파일 경로. 샌드박스의 `.harness/fixtures/`에 복사된다.
+- 결과: `.harness/skill-evals/<날짜>/<스킬>.json` (커밋하지 않음). 요약 표를 보고에 붙인다.
+
+## 2. 우선 대상
+`task-work`, `e2e-heal`, `github-conflict`, `security-audit`
+
+## 3. 판정 비교 (Jev vs Claude)
+라우터 판정 품질은 `tools/skill-evals/cases/router/*.json`(라벨 붙은 요청 약 40개)으로 잰다. `--live --skill router`는 Jev 판정(키 필요)과 `claude -p` 판정(기준표만 제공)을 라벨과 비교해 일치율과 호출 비용을 표로 낸다. CI에서는 GitHub Secrets의 `JEV_API_KEY`로 수동 실행(`workflow_dispatch`)한다.

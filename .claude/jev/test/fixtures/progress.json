@@ -1,0 +1,9 @@
+{
+  "task": "T2",
+  "title": "core: 입력과 팔레트",
+  "specIds": ["INPUT-01", "PAL-01"],
+  "branch": "feat/t2-core-input-palette",
+  "checklist": [{ "text": "hex → OKLCH 왕복 오차 1 이하", "done": true }, { "text": "무채색 입력 PAL-05", "done": false }],
+  "nextSteps": ["PAL-05 테스트 작성", "yarn typecheck"],
+  "updatedAt": "2026-12-20T10:12:00+09:00"
+}

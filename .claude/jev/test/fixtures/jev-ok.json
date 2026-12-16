@@ -1,0 +1,8 @@
+{
+  "model": "jev-1.14.0",
+  "answers": {
+    "kind": { "choice": "feature", "confidence": 0.91, "probabilities": { "feature": 0.91, "bugfix": 0.05, "other": 0.04 } },
+    "complexity": { "choice": "complex", "confidence": 0.78, "probabilities": { "simple": 0.22, "complex": 0.78 } }
+  },
+  "usage": { "input_tokens": 406, "output_tokens": 73 }
+}

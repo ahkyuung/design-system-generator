@@ -1,0 +1,44 @@
+# 검증 사다리
+
+"통과했다"는 말은 아래 명령의 실제 출력이 있을 때만 쓴다. 실패는 숨기지 않고 출력 그대로 보고한다.
+
+## 1. 단계
+
+| 단계 | 언제 | 명령 |
+|---|---|---|
+| ① 작업 단위 | 커밋할 때마다 | `yarn lint && yarn typecheck && yarn test` (바뀐 패키지만 돌릴 땐 `yarn workspace <pkg> test`) |
+| ② 새 E2E burn-in | 태스크 마지막 커밋 전, 새로 쓰거나 고친 스펙 | `yarn e2e:burn-in <spec...>` ([e2e-common.md](test-authoring/e2e-common.md) §9) |
+| ③ 범위 E2E | 태스크 마지막 커밋 전 | `yarn test:e2e:scope` — 바뀐 파일이 닿는 스펙만 |
+| ④ 전체 E2E | 사용자가 명시할 때, CI | `yarn e2e` |
+| ⑤ 하네스 | 하네스 파일(AGENTS.md, agents/, .claude/, tools/)을 바꿨을 때 | `yarn harness:check` |
+| ⑥ 의존성 감사 | 의존성을 바꿨을 때 | `yarn npm audit --all --recursive` |
+
+> 활성 조건: ①의 앱 테스트, ②~④는 앱 생성 후. 지금은 ⑤와 ⑥만 돈다.
+
+## 2. `yarn harness:check`가 하는 일
+
+1. Biome (`yarn lint`)
+2. 훅 타입 검사 (`yarn typecheck`)
+3. 하네스 단위 테스트 (`yarn test:harness`) — `.claude/jev/test/`, `tools/**/*.test.mjs`
+4. Codex 생성물 일치 (`yarn sync:agents --check`)
+5. 이전 이름 검사 (`yarn name-guard`)
+6. 문서 링크 검사 (`yarn doc-links`) — AGENTS.md 표와 문서 안 경로가 실제로 있는지
+7. E2E 정적 검사 (`yarn e2e:lint`) — `covers:` 헤더, 금지 API, `test.only`
+8. 스킬 구조 검사 (`yarn skill-evals --static`)
+
+## 3. 결과 보고
+
+```
+검증
+- yarn lint ✅ (0 errors)
+- yarn typecheck ✅
+- yarn test ✅ 42 passed
+- yarn test:e2e:scope ❌ e2e/report/order.spec.ts › 행 순서 … (trace: test-results/…/trace.zip)
+```
+
+실패가 남은 채로 멈출 때는 원인 추정과 다음 단계를 함께 적는다. E2E 실패면 `e2e-heal` 스킬로 넘긴다.
+
+## 4. CI
+
+- 원격 저장소가 생기면 PR·push마다 `harness-ci.yml`이 `yarn harness:check`를 돈다. 지금은 로컬 실행(⑤)이 정본이다.
+- 앱이 생기면 같은 워크플로에 ①과 ④를 추가한다.

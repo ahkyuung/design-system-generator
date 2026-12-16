@@ -1,0 +1,5 @@
+{
+  "id": "rename-list",
+  "prompt": "docs 목차에 있는 파일 이름 목록을 알파벳순으로 정리해 줘",
+  "label": "haiku"
+}

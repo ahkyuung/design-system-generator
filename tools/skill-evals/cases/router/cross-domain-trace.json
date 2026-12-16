@@ -1,0 +1,5 @@
+{
+  "id": "cross-domain-trace",
+  "prompt": "checker 결과와 outputs의 토큰 값이 서로 다르게 나오는 원인을 core와 web에 걸쳐 추적해 줘",
+  "label": "opus"
+}

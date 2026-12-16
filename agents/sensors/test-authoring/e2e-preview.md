@@ -1,0 +1,26 @@
+# E2E: preview (`e2e/preview/`)
+
+라이트/다크 미리보기, 팔레트 견본, 도메인 컴포넌트. 시나리오 목록은 [web.md](../../guides/domain/web.md)·[palette.md](../../guides/domain/palette.md)·[tokens.md](../../guides/domain/tokens.md)의 "E2E 시나리오" 절(`E2E-PRV-*`).
+
+## 데이터 준비
+- 준비 단계이므로 `createDesignSystem(input)` 픽스처로 만들고 `/design-systems/<id>`로 바로 간다. 입력 폼을 거치지 않는다.
+- 대표 입력은 기획 문서의 두 개만 쓴다: `#2563eb` 금융 한국, `#facc15` 금융 글로벌. 일반 도메인 확인이 필요하면 `#2563eb` 일반.
+
+## 셀렉터
+| 대상 | 셀렉터 |
+|---|---|
+| 라이트 미리보기 영역 | `getByRole('region', { name: '라이트 미리보기' })` |
+| 다크 미리보기 영역 | `getByRole('region', { name: '다크 미리보기' })` |
+| 팔레트 견본 | `getByTestId('palette-<팔레트>-<단계>')` (예: `palette-brand-500`) — 견본은 역할이 없는 장식 요소라 테스트 ID 허용 |
+| 상태 배지 | 영역 안에서 `getByText('출금 가능')` 등 기획 문서의 예시 문구 |
+
+## 필수 단언
+- **변수 범위**: 미리보기 래퍼의 계산된 CSS 변수(`getComputedStyle(el).getPropertyValue('--primary')`)가 API 응답 `tokens.light.primary`의 `formatOklch` 값과 같다. 다크 영역은 `tokens.dark`와 비교.
+- **범위 누수 없음**: 미리보기 밖 요소(페이지 헤더)의 `--primary`는 생성 결과와 **다르다**(앱 자체 테마 유지).
+- **팔레트 글자 표시**: 견본마다 단계 이름, `oklch(...)`, hex 글자가 보인다(색만 보여주지 않는다, `WEB-04`).
+- **도메인 컴포넌트**: 금융이면 상태 배지 5종과 가격 표시 3종(양수·음수·0)이 보이고, 가격 표시에 부호 글자(+/−)와 `sr-only` 설명(`상승`/`하락`/`변동 없음`)이 있다. 일반이면 둘 다 없다(`toHaveCount(0)`).
+- **관례 반영**: 한국 관례의 양수 가격 요소와 글로벌 관례의 양수 가격 요소의 계산된 `color`가 다르다. 기대 색은 API 응답 `tokens.light['price-up']`.
+
+## 함정
+- 계산된 색은 브라우저가 `oklch(...)` 또는 `rgb(...)`로 돌려줄 수 있다. 비교는 `e2e/_support/color.ts`의 `toComparableColor()`로 같은 형식(sRGB 0~255 정수)으로 바꾼 뒤 한다. 문자열을 그대로 비교하지 않는다.
+- 다크 미리보기는 `dark` 클래스가 래퍼에 붙은 상태다. `page.emulateMedia({ colorScheme })`로 바꾸면 앱 테마가 바뀌는 것이지 미리보기 검증이 아니다. 섞지 않는다.

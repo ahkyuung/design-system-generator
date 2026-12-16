@@ -1,0 +1,11 @@
+#!/bin/sh
+# 스테이징된 파일에 이전 이름이 남아 있으면 거부한다 (하네스 설계 §6-9).
+# tools/name-guard.mjs가 없으면 조용히 건너뛴다.
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+
+if [ -f "$root/tools/name-guard.mjs" ]; then
+  exec node "$root/tools/name-guard.mjs" --staged
+fi
+
+exit 0

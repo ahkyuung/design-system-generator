@@ -1,0 +1,6 @@
+{
+  "answers": {
+    "kind": { "choice": "rewrite-everything", "confidence": 0.99 },
+    "complexity": { "choice": "complex", "confidence": 0.9 }
+  }
+}

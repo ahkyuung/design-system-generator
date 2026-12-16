@@ -1,0 +1,5 @@
+{
+  "id": "deps-add",
+  "prompt": "의존성 하나 추가하려는데 npm audit 확인하고 yarn으로 설치해 줘",
+  "label": "sonnet"
+}

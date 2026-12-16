@@ -1,0 +1,6 @@
+{
+  "answers": {
+    "kind": { "choice": "question", "probabilities": { "question": 0.88, "docs": 0.12 } },
+    "complexity": { "choice": "simple", "probabilities": { "simple": 0.7, "complex": 0.3 } }
+  }
+}

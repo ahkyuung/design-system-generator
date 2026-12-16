@@ -1,0 +1,29 @@
+#!/bin/sh
+# 커밋 메시지에 AI 저자 표시가 있으면 거부한다 (agents/sensors/environment/delivery.md §2).
+# 설치: yarn harness:setup (git config core.hooksPath .githooks)
+
+msg_file="$1"
+[ -f "$msg_file" ] || exit 0
+
+# git이 붙이는 주석 줄(#)은 검사하지 않는다.
+body=$(grep -v '^#' "$msg_file")
+
+reject() {
+  echo "커밋 거부: $1" >&2
+  echo "저자는 사용자 본인만 남긴다. AI 공동 저자 줄, 'Generated with' 문구, 로봇 이모지를 지우고 다시 커밋하세요. (delivery.md §2)" >&2
+  exit 1
+}
+
+if printf '%s\n' "$body" | grep -Eiq 'Co-Authored-By:.*(claude|anthropic|openai|codex|copilot)'; then
+  reject "AI 공동 저자 표시(Co-Authored-By)가 있습니다."
+fi
+
+if printf '%s\n' "$body" | grep -iq 'Generated with'; then
+  reject "'Generated with' 문구가 있습니다."
+fi
+
+if printf '%s\n' "$body" | grep -Fq '🤖'; then
+  reject "로봇 이모지(🤖)가 있습니다."
+fi
+
+exit 0

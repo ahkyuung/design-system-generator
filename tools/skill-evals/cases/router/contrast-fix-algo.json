@@ -1,0 +1,5 @@
+{
+  "id": "contrast-fix-algo",
+  "prompt": "대비가 4.5:1 미달일 때 명도만 조정해서 보정하는 알고리즘을 구현해 줘",
+  "label": "opus"
+}

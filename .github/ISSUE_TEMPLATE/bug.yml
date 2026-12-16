@@ -1,0 +1,38 @@
+name: 버그
+description: 기대와 다르게 동작한다
+title: "[버그] "
+labels: ["fix"]
+body:
+  - type: textarea
+    id: actual
+    attributes:
+      label: 현재 동작
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 기대 동작
+      description: 관련 스펙 ID가 있으면 함께 적는다 (예: API-04)
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 재현 절차
+      description: 입력 값, 요청, 화면 경로. 비밀 값은 적지 않는다
+      value: |
+        1.
+        2.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 환경
+      placeholder: "로컬 / Preview URL / Production, 브라우저"
+  - type: textarea
+    id: logs
+    attributes:
+      label: 로그·스크린샷
+      description: 요청 본문 전체, 키, 연결 문자열은 지우고 붙인다

@@ -1,0 +1,8 @@
+{
+  "hook_event_name": "Status",
+  "session_id": "abc123",
+  "cwd": "/repo",
+  "model": { "id": "claude-opus-5-5", "display_name": "Opus" },
+  "workspace": { "current_dir": "/repo", "project_dir": "/repo" },
+  "context_window": { "context_window_size": 200000, "used_percentage": 42.6, "remaining_percentage": 57.4 }
+}

@@ -1,0 +1,5 @@
+{
+  "id": "e2e-flaky-heal",
+  "prompt": "e2e/preview 스펙이 가끔 실패해. 원인 찾아서 고쳐 줘",
+  "label": "sonnet"
+}

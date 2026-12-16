@@ -1,0 +1,5 @@
+{
+  "id": "docs-link-fix",
+  "prompt": "agents/guides/workflow.md 의 깨진 링크 경로를 고쳐 줘",
+  "label": "haiku"
+}

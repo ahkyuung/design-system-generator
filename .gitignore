@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.pnp.*
+
+# build / cache
+dist/
+build/
+.next/
+out/
+coverage/
+.turbo/
+*.tsbuildinfo
+
+# test output
+test-results/
+playwright-report/
+blob-report/
+
+# env (Vercel에서 받은 값 포함). .env.e2e는 비밀 값이 없어서 커밋한다.
+.env
+.env.local
+.env.*.local
+.vercel/
+
+# harness local state: 실행 기록, 근거 자료, 금지어 목록, 참조 경로
+.harness/
+
+# os / editor
+.DS_Store
+*.log

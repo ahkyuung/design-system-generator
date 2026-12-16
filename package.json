@@ -1,0 +1,32 @@
+{
+  "name": "design-system-generator",
+  "private": true,
+  "type": "module",
+  "packageManager": "yarn@4.12.0",
+  "volta": {
+    "node": "24.24.0",
+    "yarn": "4.12.0"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "lint": "biome check . --diagnostic-level=error",
+    "format": "biome check --write .",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:harness": "node --test \".claude/jev/test/**/*.test.ts\" \"tools/**/*.test.mjs\"",
+    "harness:check": "node tools/harness-check.mjs",
+    "harness:setup": "git config core.hooksPath .githooks",
+    "sync:agents": "node tools/sync-agents.mjs",
+    "name-guard": "node tools/name-guard.mjs",
+    "doc-links": "node tools/doc-links.mjs",
+    "e2e:lint": "node tools/e2e-lint.mjs",
+    "skill-evals": "node tools/skill-evals/run.mjs",
+    "cleanup": "node tools/cleanup.mjs"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.3.11",
+    "@types/node": "24.10.1",
+    "typescript": "5.9.3"
+  }
+}

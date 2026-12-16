@@ -1,0 +1,39 @@
+name: 하네스 변경 요청
+description: AGENTS.md, agents/, 훅, 스킬, 검사 도구, CI의 변경
+title: "[하네스] "
+labels: ["harness"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: 대상
+      options:
+        - 문서 (AGENTS.md, agents/)
+        - 훅 (.claude/jev, .githooks)
+        - 스킬·서브에이전트
+        - 검사 도구 (tools/)
+        - CI (.github/workflows)
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 문제
+      description: 에이전트가 무엇을 잘못했거나 못 찾았는가. 세션·로그 근거가 있으면 적는다
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: 제안하는 변경
+      description: 추가·수정·삭제할 규칙을 검증 가능한 형태로 적는다
+    validations:
+      required: true
+  - type: textarea
+    id: verify
+    attributes:
+      label: 확인 방법
+      description: 변경이 효과가 있었는지 어떻게 알 수 있는가 (검사 추가, eval 케이스 등)
+      value: yarn harness:check
+    validations:
+      required: true

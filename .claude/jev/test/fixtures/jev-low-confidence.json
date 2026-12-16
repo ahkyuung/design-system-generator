@@ -1,0 +1,6 @@
+{
+  "answers": {
+    "kind": { "choice": "bugfix", "confidence": 0.41 },
+    "complexity": { "choice": "simple", "confidence": 0.95 }
+  }
+}
