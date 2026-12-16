@@ -22,6 +22,7 @@
       "!.claude/skills/security-audit/**",
       "!packages/checker/fixtures/**",
       "!packages/core/src/__snapshots__/**",
+      "!packages/core/src/outputs/checkDesignRulesMjs.constant.ts",
       "!tools/**/fixtures/**"
     ]
   },

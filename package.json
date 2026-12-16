@@ -24,6 +24,7 @@
     "harness:check": "node tools/harness-check.mjs",
     "harness:setup": "git config core.hooksPath .githooks",
     "sync:agents": "node tools/sync-agents.mjs",
+    "sync:checker": "node tools/sync-checker.mjs",
     "name-guard": "node tools/name-guard.mjs",
     "doc-links": "node tools/doc-links.mjs",
     "e2e:lint": "node tools/e2e-lint.mjs",

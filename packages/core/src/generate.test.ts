@@ -20,7 +20,7 @@ const SPEC_FINANCE_PATHS = [
 ]
 const SPEC_GENERAL_PATHS = ['AGENTS.md', 'DESIGN.md', 'design-rules.json', 'scripts/check-design-rules.mjs', 'src/styles/theme.css']
 
-/** 검사 스크립트는 도메인과 무관한 도구라 금융 낱말이 들어 있을 수 있음 */
+/** 결과물 검사 스크립트는 checker 원본 그대로임. checker는 도메인과 관계없는 도구라 금융 낱말(DS006 규칙)이 들어 있음 */
 const CHECKER_SCRIPT_PATH = 'scripts/check-design-rules.mjs'
 
 describe('generate 결정성 (OUT-01, P-01)', () => {

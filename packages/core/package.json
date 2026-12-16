@@ -7,7 +7,7 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "build": "yarn run -T tsc -p tsconfig.json --noEmit",
+    "build": "node ../../tools/sync-checker.mjs --check && yarn run -T tsc -p tsconfig.json --noEmit",
     "test": "yarn run -T vitest run",
     "typecheck": "yarn run -T tsc -p tsconfig.json --noEmit"
   },
