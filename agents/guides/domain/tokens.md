@@ -26,14 +26,15 @@ shadcn 기본 토큰 이름과 같다. 모든 토큰이 light와 dark 양쪽에 
 | `accent` | B-50 | B-900 |
 | `accent-foreground` | B-900 | B-50 |
 | `destructive` | R-600 | R-500 |
-| `destructive-foreground` | white | white |
+| `destructive-foreground` | white | N-950 |
 | `border` | N-200 | N-800 |
 | `input` | N-200 | N-800 |
 | `ring` | B-500 | B-400 |
 
 - `primary`를 팔레트 단계가 아니라 입력 색으로 두는 이유: 브랜드 색이 화면에서 그대로 보여야 한다. 대비 문제는 `primary-foreground` 선택과 `CON-03` 보정으로 해결한다.
 - `primary-foreground`가 white인지 N-950인지는 "고정 글자색"으로 표시해 둔다. `CON-03`이 이 정보를 쓴다.
-- `destructive-foreground`도 두 모드 모두 white로 고정이므로 고정 글자색이다. `fixedForeground`에는 이 둘이 들어간다. `primary-foreground` 후보 둘의 대비가 같으면 white를 고른다.
+- `destructive-foreground`도 light는 white, dark는 N-950으로 고정이므로 고정 글자색이다. `fixedForeground`에는 이 둘이 들어간다. `primary-foreground` 후보 둘의 대비가 같으면 white를 고른다.
+  - dark를 N-950으로 둔 이유: white와 dark `background`(N-950) 사이 대비가 약 17.3(< 4.5 × 4.5)이라, white 글자일 때 `destructive-foreground/destructive`와 `destructive/background`가 동시에 4.5를 넘을 수 없었다(`CON-02`, `CON-03`).
 - `general` 도메인에서도 `destructive`는 필요하므로, red 팔레트는 도메인과 관계없이 내부에서 만든다(결과물에는 토큰만 나간다).
 
 ## SEM-02. 금융 도메인 토큰 (`domain: 'finance'`일 때만)

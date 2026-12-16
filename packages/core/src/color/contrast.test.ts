@@ -65,6 +65,32 @@ describe('getContrastRatio (CON-01)', () => {
     expect(ratio).toBe(1)
   })
 
+  // 외부 계산기 값: WebAIM Contrast Checker https://webaim.org/resources/contrastchecker/
+  // 네트워크로 다시 조회하지 않고 널리 인용되는 값을 옮겼다. 각 값은 WCAG 2.x 식으로 40자리 정밀도 손계산을 해서 교차 확인했다
+  // (괄호 안이 손계산 값). 셋째 자리가 4 이하라 반올림하는 계산기와 버리는 계산기가 같은 값을 보이는 쌍만 골랐다.
+  it.each([
+    ['#767676', '#ffffff', 4.54], // (4.54222…) AA 본문 기준을 겨우 넘는 회색으로 자주 인용되는 값
+    ['#757575', '#ffffff', 4.61], // (4.60751…)
+    ['#0000ff', '#ffffff', 8.59], // (8.59247…)
+    ['#2563eb', '#ffffff', 5.17], // (5.16855…) Tailwind blue-600, 대표 입력 색
+    ['#000000', '#767676', 4.62], // (4.62328…)
+    ['#0000ff', '#ffff00', 8.0], // (8.00163…)
+  ])('%s와 %s이면 외부 계산기 값 %d와 소수 둘째 자리까지 같다', (foreground, background, expected) => {
+    const ratio = getContrastRatio(hexToOklch(foreground), hexToOklch(background))
+
+    expect(Number(ratio.toFixed(2))).toBe(expected)
+  })
+
+  it('#ff0000과 #ffffff이면 둘째 자리에서 반올림해 4.00이다', () => {
+    // 손계산 값은 3.99847…다. 반올림하면 4.00이고, 표시값을 버림하는 계산기(WebAIM이 그렇게 표시한다고 알려져 있다)에서는 3.99로 보일 수 있다.
+    // 그래서 위 "외부 계산기와 같은 쌍" 목록과 따로 두고, 반올림 전 값으로 확인한다
+    const ratio = getContrastRatio(hexToOklch('#ff0000'), hexToOklch('#ffffff'))
+
+    // OKLab 행렬 계수가 소수 10자리까지라 hex → OKLCH → 선형 sRGB 왕복에 1e-7 수준 오차가 남는다
+    expect(ratio).toBeCloseTo(3.998476770754, 6)
+    expect(Number(ratio.toFixed(2))).toBe(4)
+  })
+
   it('앞뒤를 바꿔도 같은 값이다', () => {
     const foreground = hexToOklch('#2563eb')
     const background = hexToOklch('#facc15')

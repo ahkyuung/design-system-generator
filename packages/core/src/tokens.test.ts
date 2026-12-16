@@ -34,7 +34,7 @@ const SPEC_CORE_TOKENS = {
   accent: ['B-50', 'B-900'],
   'accent-foreground': ['B-900', 'B-50'],
   destructive: ['R-600', 'R-500'],
-  'destructive-foreground': ['white', 'white'],
+  'destructive-foreground': ['white', 'N-950'],
   border: ['N-200', 'N-800'],
   input: ['N-200', 'N-800'],
   ring: ['B-500', 'B-400'],

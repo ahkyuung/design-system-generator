@@ -80,7 +80,7 @@ export const CORE_TOKEN_SOURCES = {
   accent: { light: ['brand', 50], dark: ['brand', 900] },
   'accent-foreground': { light: ['brand', 900], dark: ['brand', 50] },
   destructive: { light: ['red', 600], dark: ['red', 500] },
-  'destructive-foreground': { light: 'white', dark: 'white' },
+  'destructive-foreground': { light: 'white', dark: ['neutral', 950] },
   border: { light: ['neutral', 200], dark: ['neutral', 800] },
   input: { light: ['neutral', 200], dark: ['neutral', 800] },
   ring: { light: ['brand', 500], dark: ['brand', 400] },
@@ -114,5 +114,5 @@ export const STATUS_TOKEN_SOURCES = {
   'status-neutral-foreground': { light: ['neutral', 700], dark: ['neutral', 200] },
 } as const satisfies Record<TStatusTokenName, IModeColorSources>
 
-/** SEM-01, CON-03 */
+/** SEM-01, CON-03. `primary-foreground`는 SEM-01 본문, `destructive-foreground`는 표의 고정값이 근거 */
 export const FIXED_FOREGROUND_TOKEN_NAMES = ['primary-foreground', 'destructive-foreground'] as const satisfies readonly TCoreTokenName[]
