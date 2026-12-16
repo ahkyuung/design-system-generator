@@ -29,10 +29,36 @@ const serverEnvSchema = z.object({
 
 export type TServerEnv = z.output<typeof serverEnvSchema>
 
-/** 불러올 때가 아니라 부를 때 검증함. `next build`는 환경변수 없이 라우트 모듈을 불러올 수 있음 */
+type TEnvSource = Readonly<Record<string, string | undefined>>
+
+/** Preview 주소는 배포마다 달라 Vercel이 채우는 값(프로토콜 없는 도메인)으로 만듦 @see https://vercel.com/docs/environment-variables/system-environment-variables */
+const toPreviewOrigins = (source: TEnvSource): string[] => {
+  if (source.VERCEL_ENV !== 'preview') return []
+  return [source.VERCEL_BRANCH_URL, source.VERCEL_URL]
+    .filter((host): host is string => host !== undefined && host.trim().length > 0)
+    .map(host => `https://${host.trim()}`)
+}
+
+export const toServerEnvInput = (source: TEnvSource) => {
+  const previewOrigins = toPreviewOrigins(source)
+  const originParts = [source.ALLOWED_ORIGINS, ...previewOrigins].filter((part): part is string => part !== undefined)
+  return {
+    DATABASE_URL: source.DATABASE_URL,
+    ALLOWED_ORIGINS: originParts.length > 0 ? originParts.join(',') : undefined,
+    NEXT_PUBLIC_SITE_URL: source.NEXT_PUBLIC_SITE_URL ?? previewOrigins[0],
+  }
+}
+
+/** `next build`는 환경변수 없이 라우트 모듈을 불러오므로 호출 시점에 검증 */
 export const getServerEnv = (): TServerEnv =>
-  serverEnvSchema.parse({
-    DATABASE_URL: process.env.DATABASE_URL,
-    ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS,
-    NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
-  })
+  serverEnvSchema.parse(
+    toServerEnvInput({
+      DATABASE_URL: process.env.DATABASE_URL,
+      ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS,
+      // 이름을 그대로 적어야 Next.js가 빌드 때 값을 넣음(`process.env[name]`은 제외)
+      NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
+      VERCEL_ENV: process.env.VERCEL_ENV,
+      VERCEL_URL: process.env.VERCEL_URL,
+      VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL,
+    })
+  )

@@ -8,7 +8,7 @@ security-audit 스킬이 읽는 조직 맥락 파일이다(.claude/skills/securi
 
 ## Public API without authentication
 Signals: route, request, origin, cors, post, allowed_origins, headers
-- There is no login. `POST /api/design-systems` is limited only by `ALLOWED_ORIGINS` (exact-match list from env); every `GET` under `/api/design-systems/:id` and `/registry/**` is public with `Access-Control-Allow-Origin: *` by design (API-08). Does any non-GET handler skip the origin check, or does any GET return data other than files regenerated from the stored input?
+- There is no login. `POST /api/design-systems` is limited only by `ALLOWED_ORIGINS` (exact-match list from env; on Vercel Preview only, `apps/web/src/server/env.ts` also adds the deployment's own `https://$VERCEL_BRANCH_URL` and `https://$VERCEL_URL`); every `GET` under `/api/design-systems/:id` and `/registry/**` is public with `Access-Control-Allow-Origin: *` by design (API-08). Does any non-GET handler skip the origin check, or does any GET return data other than files regenerated from the stored input?
 - No rate limiting exists in v0.1 (accepted risk SEC-03, mitigated later at the Vercel firewall). Report missing rate limits as known, not as new findings.
 
 ## Input that flows into generated files

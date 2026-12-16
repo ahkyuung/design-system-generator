@@ -13,6 +13,7 @@
 | ④ 전체 E2E | 사용자가 명시할 때, CI | `yarn db:start && yarn e2e` (파일 하나는 `yarn e2e:file <path>`). 앱은 `next build && next start`로 3100 포트에 뜨고 실행마다 `dsg_e2e_<타임스탬프>` DB를 만들고 지운다([e2e-data.md](test-authoring/e2e-data.md)). `E2E_SKIP_BUILD=1`이면 이미 있는 빌드를 쓴다 |
 | ⑤ 하네스 | 하네스 파일(AGENTS.md, agents/, .claude/, tools/)을 바꿨을 때 | `yarn harness:check` |
 | ⑥ 의존성 감사 | 의존성을 바꿨을 때 | `yarn npm audit --all --recursive` |
+| ⑦ Preview 점검 | Preview 배포가 뜬 뒤 (사람이 생성한 ID 필요) | `node tools/preview-check.mjs <Preview 주소> <id>` — GET만, 주소를 인자로 줄 때만 동작([docs/deploy.md](../../docs/deploy.md) §7) |
 
 > 활성 조건: ①은 지금 돈다(`yarn test`는 Vitest로 `packages/*`와 `apps/web`의 단위 테스트를 실행, 통합 테스트는 빼고). ①-b는 로컬 Postgres가 있을 때 돈다. ②~④(E2E)는 T8부터 돈다(로컬 Postgres 필요, 끝나면 `yarn db:stop`). ⑤와 ⑥도 돈다.
 
@@ -42,4 +43,4 @@
 ## 4. CI
 
 - 원격 저장소가 생기면 PR·push마다 `harness-ci.yml`이 `yarn harness:check`, `yarn test`, `yarn build`, 통합 테스트(①-b, Postgres 서비스 컨테이너 `localhost:54329`)를 돈다. 지금은 로컬 실행(①, ①-b, ⑤)이 정본이다.
-- 앱이 생기면 같은 워크플로에 ④를 추가한다.
+- ④(전체 E2E)도 같은 워크플로의 `e2e` 작업에 있다(T8). GitHub에서는 아직 실행해 보지 않았다. 원격 생성 절차는 [docs/deploy.md](../../docs/deploy.md) §1, CI Secrets는 §5.

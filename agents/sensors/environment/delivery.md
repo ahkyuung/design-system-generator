@@ -41,7 +41,9 @@ Refs: T<번호>
 
 - 에이전트는 Vercel CLI로 배포(`vercel deploy --prod`)하지 않는다. 환경변수 조회(`vercel env pull`)만 한다.
 - DB 마이그레이션의 원격 적용은 배포와 별도로 사람이 한다([data.md](data.md)).
+- 사람이 따라 할 설정·절차(원격 생성, Supabase, 마이그레이션, Vercel 연결·환경변수, Secrets, 롤백)는 [docs/deploy.md](../../../docs/deploy.md)에 있다. 저장소에 있는 배포 설정은 `apps/web/vercel.json`(설치 명령 `yarn install --immutable`)과 `apps/web/package.json`의 `engines.node`(`24.x`)뿐이다. Root Directory(`apps/web`)·환경변수는 Vercel 화면에서 사람이 정한다.
+- Preview 확인: 사람이 화면에서 한 번 생성한 ID로 `node tools/preview-check.mjs <Preview 주소> <id>`(GET만). 출력은 보고에 붙인다([docs/deploy.md](../../../docs/deploy.md) §7).
 
 ## 5. 원격 저장소
 
-- 지금은 없다. 원격 생성과 첫 push는 사용자 확인 후에 한다. 공개 범위(public/private)는 사용자가 정한다.
+- 지금은 없다. 원격 생성과 첫 push는 사용자 확인 후에 한다. 공개 범위(public/private)는 사용자가 정한다. push 전 확인 목록은 [docs/deploy.md](../../../docs/deploy.md) §1.

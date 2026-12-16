@@ -10,7 +10,8 @@ agents/guides/               # 무엇을 어떻게 만드나 (기획, 코드·UI
 agents/sensors/              # 어떻게 확인하나 (검증, 테스트 작성, 실행 환경 정책)
 .claude/                     # 훅(jev), 스킬, 서브에이전트, 설정
 .agents/, .codex/            # Codex용 생성물 (yarn sync:agents, 직접 수정 금지)
-tools/                       # 하네스 스크립트 (검사, eval)
+tools/                       # 하네스 스크립트 (검사, eval, Preview 점검)
+docs/                        # 사람이 따라 할 절차 (배포: docs/deploy.md)
 .githooks/                   # git 훅 (yarn harness:setup 으로 연결)
 .github/                     # PR·이슈 템플릿, CI (원격 저장소가 생기면 사용)
 

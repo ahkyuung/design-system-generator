@@ -4,7 +4,7 @@
 
 | 출처 | 쓰는 곳 | 읽는 방법 |
 |---|---|---|
-| **GitHub Secrets** (저장소 Settings → Secrets and variables → Actions) | CI 작업: Jev 비교 리포트, 유료 skill eval | 워크플로에서 `${{ secrets.JEV_API_KEY }}` |
+| **GitHub Secrets** (저장소 Settings → Secrets and variables → Actions) | CI 작업: 이전 이름 검사(`FORBIDDEN_TERMS`), Jev 비교 리포트, 유료 skill eval(`JEV_API_KEY`) | 워크플로에서 `${{ secrets.JEV_API_KEY }}` |
 | **Vercel 환경변수** (프로젝트 Settings → Environment Variables) | 앱 런타임(Preview·Production), 로컬 개발 | 로컬: `vercel env pull .env.local` |
 | 셸 환경변수 | 일시적으로 덮어쓸 때 | `export JEV_API_KEY=...` |
 
@@ -17,11 +17,17 @@
 |---|---|---|
 | `JEV_API_KEY` | 라우터 훅의 판정 모델 | 판정 없이 기준표만 주입, 세션 모델이 판단 |
 | `DATABASE_URL` | 앱 DB 연결 (Supabase 연결 풀러, 로컬은 `localhost:54329`) | 앱이 뜨지 않음 |
-| `ALLOWED_ORIGINS` | 생성 API 출처 제한 | 앱이 뜨지 않음 |
-| `NEXT_PUBLIC_SITE_URL` | 레지스트리 URL | 앱이 뜨지 않음 |
+| `ALLOWED_ORIGINS` | 생성 API 출처 제한 | 앱이 뜨지 않음. Vercel Preview에서는 배포 자신의 주소로 채움(아래) |
+| `NEXT_PUBLIC_SITE_URL` | 레지스트리 URL | 앱이 뜨지 않음. Vercel Preview에서는 배포 자신의 주소로 채움(아래) |
 | `PG_BIN` | (선택, 비밀 아님) `yarn db:start`가 쓸 Postgres 바이너리 폴더 | `PATH` → `/opt/homebrew/opt/postgresql@17/bin` 순서로 찾음 |
+| `FORBIDDEN_TERMS` | (GitHub Secrets) CI의 이전 이름 검사 목록. 로컬은 `.harness/forbidden-terms.local` | 검사를 건너뛰고 경고만 냄 |
+| `ENABLE_EXPERIMENTAL_COREPACK` | (Vercel, 비밀 아님, 값 `1`) 빌드가 루트 `packageManager`의 Yarn 4를 쓰게 함 | Vercel이 Yarn 1로 설치를 시도함 |
+| `DSG_REMOTE_MIGRATE_TARGET` | (사람 셸에서만) 원격 마이그레이션 대상 확인 값 `사용자@호스트` | 원격 `db:migrate` 거부(정상 상태) |
+| `VERCEL_AUTOMATION_BYPASS_SECRET` | (사람 셸에서만, 비밀) `tools/preview-check.mjs`가 보호된 Preview에 붙일 우회 값 | 보호된 Preview 점검이 `401` |
 
 - 앱의 세 값(`DATABASE_URL`, `ALLOWED_ORIGINS`, `NEXT_PUBLIC_SITE_URL`)은 요청을 처리할 때 `apps/web/src/server/env.ts`가 검증한다. 없으면 요청이 `500`이 된다(빌드는 된다).
+- Vercel Preview(`VERCEL_ENV=preview`)에서는 주소가 배포마다 달라 미리 적을 수 없으므로, `NEXT_PUBLIC_SITE_URL`이 없으면 `https://<VERCEL_BRANCH_URL>`(없으면 `<VERCEL_URL>`)을 쓰고 `ALLOWED_ORIGINS`에 두 주소를 더한다. Preview 환경에는 이 두 값을 등록하지 않는다. Production은 직접 등록한다([docs/deploy.md](../../../docs/deploy.md) §4-3).
+- `NEXT_PUBLIC_SITE_URL`은 빌드 때 값이 있으면 빌드 결과에 고정된다(실행 때 바꿔도 반영되지 않음). 바꾸면 다시 빌드·배포한다.
 - 예시 파일: `apps/web/.env.example`(로컬 DB 값, 비밀 없음, 커밋), 루트 `.env.e2e`(E2E, 비밀 없음, 커밋).
 
 ## 3. 훅이 `JEV_API_KEY`를 찾는 순서

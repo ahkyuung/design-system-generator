@@ -107,7 +107,7 @@ interface IErrorResponse {
 
 ## API-08. 출처 제한 (CORS)
 
-- `POST /api/design-systems`: 허용 출처 목록(`ALLOWED_ORIGINS` 환경변수, 쉼표 구분)에 있는 브라우저 요청만 받는다. `Origin` 헤더가 목록에 없으면 `403 FORBIDDEN_ORIGIN`. `Origin`이 없는 서버 간 요청은 허용한다. 같은 출처의 화면도 `POST`에 `Origin`을 붙이므로 사이트 자신의 출처를 목록에 넣는다.
+- `POST /api/design-systems`: 허용 출처 목록(`ALLOWED_ORIGINS` 환경변수, 쉼표 구분. Vercel Preview에서는 그 배포 자신의 `https://<VERCEL_BRANCH_URL>`, `https://<VERCEL_URL>`이 더해진다)에 있는 브라우저 요청만 받는다. `Origin` 헤더가 목록에 없으면 `403 FORBIDDEN_ORIGIN`. `Origin`이 없는 서버 간 요청은 허용한다. 같은 출처의 화면도 `POST`에 `Origin`을 붙이므로 사이트 자신의 출처를 목록에 넣는다.
 - 허용 출처에는 `Access-Control-Allow-Origin: <그 출처>`와 `Vary: Origin`을 붙이고(오류 응답 포함), 교차 출처 preflight(`OPTIONS`)에 `204`로 답한다. 목록 밖 출처의 preflight는 `403`.
 - `GET /api/design-systems/:id`, `GET /registry/**`: 누구나 읽을 수 있다(`Access-Control-Allow-Origin: *`). 레지스트리는 CLI가 가져가야 하므로 공개다.
 - 테스트: 허용 목록 밖 출처의 `POST` → `403`.
@@ -123,7 +123,7 @@ interface IErrorResponse {
 |---|---|---|
 | `DATABASE_URL` | Drizzle 연결 (Supabase 연결 풀러 주소) | Vercel 환경변수 |
 | `ALLOWED_ORIGINS` | `API-08` | Vercel 환경변수 |
-| `NEXT_PUBLIC_SITE_URL` | 레지스트리 URL 생성 | Vercel 환경변수 |
+| `NEXT_PUBLIC_SITE_URL` | 레지스트리 URL 생성 | Vercel 환경변수 (Preview는 등록하지 않고 배포 주소로 채움, `toServerEnvInput`) |
 
 로컬은 `vercel env pull .env.local`로 받거나, 로컬 DB만 쓸 때는 `apps/web/.env.example`을 `apps/web/.env.local`로 복사한다. 서버는 이 값들을 `apps/web/src/server/env.ts`에서 요청을 처리할 때 검증한다(빌드 때는 없어도 된다). E2E와 통합 테스트는 원격 DB를 쓰지 않는다(`agents/sensors/environment/data.md`).
 
