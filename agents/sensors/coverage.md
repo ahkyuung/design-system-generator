@@ -40,7 +40,7 @@
 | `PAL-*` | `packages/core` palette·color 테스트 | `E2E-PRV-04~05` |
 | `SEM-*` | `packages/core` tokens 테스트 | `E2E-PRV-01~03` |
 | `CON-*` | `packages/core` contrast 테스트 | `E2E-RPT-01~04` |
-| `OUT-*` | `packages/core` generate·outputs 스냅샷 | `E2E-EXP-01~03` |
+| `OUT-*` | `packages/core` generate·outputs 스냅샷 | `E2E-EXP-01~04` |
 | `CHK-*`, `DS*` | `packages/checker` fixture 테스트 | 없음 |
 | `API-*` | `apps/web` 단위(`*.test.ts`)·통합(`*.integration.test.ts`) 테스트, `packages/core` designSystemId·registry 테스트 | `E2E-REG-01~05` |
 | `WEB-*` | `apps/web` 순수 로직 단위 테스트(`features/**/*.util.test.ts`, `components/domain/domainComponents.test.ts`, `app/globals.test.ts`). 화면 동작은 E2E가 증명한다 | `E2E-GEN-10~13`, `E2E-A11Y-01~04` (+ 위 도메인별 E2E가 `WEB-01`~`WEB-06`을 함께 단언) |

@@ -2,6 +2,7 @@ import type { IGenerateResult, IRegistryUrls } from '@dsg/core'
 
 import FileExport from '@/features/export/components/FileExport'
 import InstallCommands from '@/features/export/components/InstallCommands'
+import ManualInstallGuide from '@/features/export/components/ManualInstallGuide'
 import PaletteSection from '@/features/preview/components/PaletteSection'
 import PreviewSection from '@/features/preview/components/PreviewSection'
 import ContrastReport from '@/features/report/components/ContrastReport'
@@ -32,6 +33,7 @@ export default function DesignSystemResult({ result, registry }: IDesignSystemRe
         <FileExport files={result.files} />
         <h3 className='text-lg font-medium'>설치 명령</h3>
         <InstallCommands registry={registry} />
+        <ManualInstallGuide domain={result.input.domain} />
       </section>
     </div>
   )

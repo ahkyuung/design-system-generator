@@ -2,6 +2,33 @@
 
 이 디자인 시스템의 설명서다. 생성: design-system-generator 1.0.0. 에이전트용 규칙은 `AGENTS.md`, 테마는 `src/styles/theme.css`에 있다.
 
+## 설치
+
+결과물을 프로젝트에 넣는 방법은 두 가지다. 어느 쪽이든 Tailwind v4와 shadcn을 쓰는 프로젝트(`@/` 별칭, `src/` 폴더)를 가정한다.
+
+### shadcn 레지스트리로 설치
+
+생성기 결과 화면에 항목마다 설치 명령(`npx shadcn@latest add <항목 주소>`)이 있다. 주소는 생성한 곳에 따라 달라서 이 문서에는 적지 않는다.
+
+- 파일은 이 결과물과 같은 경로(프로젝트 루트 기준)로 들어간다.
+- `theme` 항목은 `src/styles/theme.css` 파일과 같은 값을 `cssVars`(light·dark·theme)로도 담고 있다. shadcn 레지스트리 항목 스키마는 `cssVars`를 프로젝트의 CSS 변수에 합쳐지는 값으로 설명한다.
+- `status-badge`, `price-text` 항목은 `utils`(`cn`)와 `theme` 항목을 `registryDependencies`로 적어 둔다. `status-badge`는 `class-variance-authority`를 `dependencies`로도 적어 둔다.
+
+설치한 뒤 전역 CSS에 생성 토큰 값(예: `--primary`)이 들어갔는지 확인한다. 들어가지 않았으면 아래 2·3단계대로 `theme.css`를 연결한다.
+
+### 파일을 직접 복사해 설치
+
+1. 결과물 파일을 경로 그대로 프로젝트 루트에 복사한다(예: `src/styles/theme.css`).
+2. 전역 CSS에서 `@import "tailwindcss";` 다음 줄에 `theme.css`를 불러온다. 경로는 전역 CSS 파일에서 `src/styles/theme.css`까지의 상대 경로라 전역 CSS 위치에 따라 다르다. Next.js 기본 위치인 `src/app/globals.css`이면 다음과 같다.
+
+   ```css
+   @import "tailwindcss";
+   @import "../styles/theme.css";
+   ```
+3. 전역 CSS에 shadcn 기본 `@custom-variant dark`, `:root`, `.dark`, `@theme inline` 블록이 있으면 지운다. `theme.css`가 같은 블록을 생성 토큰으로 준다. 남겨 두면 뒤에 오는 기본 `:root`·`.dark` 값이 생성 토큰을 덮어쓴다. `@layer base`는 그대로 둔다. 생성 토큰에 없는 기본 변수(`chart-*`, `sidebar-*` 등)를 쓰는 컴포넌트가 있으면 그 변수만 남긴다.
+4. `StatusBadge`는 `@/lib/utils`의 `cn`과 `class-variance-authority`를, `PriceText`는 `cn`을 쓴다. shadcn으로 초기화한 프로젝트에는 둘 다 있다. 없으면 먼저 준비한다.
+5. `node scripts/check-design-rules.mjs`를 실행해 error 0을 확인한다.
+
 ## 입력값
 
 | 항목 | 값 |

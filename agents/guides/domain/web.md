@@ -55,6 +55,7 @@
 
 - 파일 탭(경로 이름), 탭마다 코드 보기와 복사 버튼. 복사하면 "복사됨"을 `aria-live`로 알린다.
 - 설치 명령(`npx shadcn@latest add <URL>/registry/<id>/theme.json` 등)을 항목별로 보여주고 복사할 수 있다.
+- 설치 명령 아래에 "직접 복사해 설치할 때" 안내를 둔다: 경로 그대로 복사, 전역 CSS에서 `@import "tailwindcss";` 다음 줄에 `theme.css`를 불러오는 줄(경로는 전역 CSS 위치에 따라 다르다는 것과 `src/app/globals.css` → `@import "../styles/theme.css";` 예), shadcn 기본 토큰 블록 삭제, (finance) 컴포넌트가 쓰는 `cn`·`class-variance-authority`, 검사 명령. 경로·명령 문자열은 core 상수를 쓴다(OUT-02). 내용은 `DESIGN.md` 설치 절(OUT-04 2)의 요약이다.
 - 압축 파일 다운로드는 v0.1 범위 밖이다.
 
 ## WEB-07. 화면 자체의 규칙 준수

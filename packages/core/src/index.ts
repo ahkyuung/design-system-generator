@@ -13,13 +13,20 @@ export { GENERATOR_VERSION, generate } from './generate'
 export { GENERATOR_MAJOR } from './generator.constant'
 export type { INormalizedInput, TDesignSystemInput, TDomain, TPriceConvention, TRadius } from './input'
 export { DOMAINS, designSystemInputSchema, normalizeInput, PRICE_CONVENTIONS, RADII } from './input'
+export {
+  CHECK_COMMAND,
+  EXAMPLE_GLOBALS_CSS_PATH,
+  EXAMPLE_THEME_CSS_IMPORT,
+  TAILWIND_CSS_IMPORT,
+  THEME_CSS_PATH,
+} from './outputs/outputs.constant'
 export type { ICreatePaletteOptions, TPalette, TPaletteSet } from './palette'
 export { createPalette, createPalettes } from './palette'
 export type { TDomainPaletteName, TPaletteStep } from './palette.constant'
 export { DOMAIN_PALETTE_NAMES, PALETTE_STEPS } from './palette.constant'
 export { getRegistryItemSlugs, toRegistryItemFileName, toRegistryItems, toRegistryUrls } from './registry/registry'
 export type { TRegistryItemSlug } from './registry/registry.constant'
-export { REGISTRY_INDEX_FILE_NAME, REGISTRY_ITEM_SLUGS } from './registry/registry.constant'
+export { REGISTRY_INDEX_FILE_NAME, REGISTRY_ITEM_SLUGS, SHADCN_ADD_COMMAND } from './registry/registry.constant'
 export type { IRegistry, IRegistryDocuments, IRegistryFile, IRegistryItem, IRegistryItemEntry, IRegistryUrls } from './registry/registry.interface'
 export type { ITokenSet, TModeTokens } from './tokens'
 export { createTokens } from './tokens'

@@ -10,26 +10,27 @@ const HELP = `사용법: node tools/build-examples.mjs [--check]
 화면 파일(src/app/withdraw/page.tsx)은 사람이 만든다. 이 스크립트는 그 파일을 복사하거나 지우지 않는다.
 종료 코드: 0 일치/생성 완료, 1 어긋남, 2 사용법 오류`
 
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const CORE_ENTRY = join(REPO_ROOT, 'packages/core/src/index.ts')
+const { module: core } = await runnerImport(CORE_ENTRY, { configFile: false, logLevel: 'silent' })
+
 export const BEFORE_DIR = 'examples/withdrawal-before'
 export const AFTER_DIR = 'examples/withdrawal-after'
 /** DEMO-03. core 대표 입력(DONE-02)과 같은 이름 */
 export const DEMO_INPUT = Object.freeze({ brandColor: '#2563eb', name: 'acme-bank', domain: 'finance', priceConvention: 'kr', radius: 'md' })
 /** 비교 대상이라 골격 비교·복사에서 제외 (DEMO-01) */
 export const SCREEN_PATH = 'src/app/withdraw/page.tsx'
-export const GLOBALS_PATH = 'src/app/globals.css'
-export const THEME_IMPORT = '@import "../styles/theme.css";'
-const TAILWIND_IMPORT = '@import "tailwindcss";'
+/** 결과물 설치 안내의 예시와 같은 값 */
+export const GLOBALS_PATH = core.EXAMPLE_GLOBALS_CSS_PATH
+export const THEME_IMPORT = core.EXAMPLE_THEME_CSS_IMPORT
+const TAILWIND_IMPORT = core.TAILWIND_CSS_IMPORT
 const BASE_LAYER_START = '@layer base {'
 
 const IGNORED_NAMES = new Set(['node_modules', '.next', 'out', '.DS_Store', 'next-env.d.ts', 'yarn.lock', 'package-lock.json', 'pnpm-lock.yaml'])
 const isIgnored = name => IGNORED_NAMES.has(name) || name.endsWith('.tsbuildinfo')
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const CORE_ENTRY = join(REPO_ROOT, 'packages/core/src/index.ts')
-
 export async function generateDemoFiles() {
-  const { module } = await runnerImport(CORE_ENTRY, { configFile: false, logLevel: 'silent' })
-  return module.generate(DEMO_INPUT).files
+  return core.generate(DEMO_INPUT).files
 }
 
 export function listFiles(dir) {

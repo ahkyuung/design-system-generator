@@ -51,6 +51,16 @@ describe('agentsMd (OUT-03)', () => {
     expect(markdown).toContain('`dark:`')
   })
 
+  it('테마 파일 위치와 전역 CSS가 불러온다는 것, 토큰 정의를 직접 고치지 않는다는 것을 적는다', () => {
+    const result = generate(FINANCE_KR_INPUT)
+
+    const markdown = agentsMd(result)
+
+    expect(markdown).toContain('## 테마 파일')
+    expect(markdown).toContain('토큰 정의는 `src/styles/theme.css`에 있고 전역 CSS가 이 파일을 불러온다.')
+    expect(markdown).toContain('`:root`, `.dark`, `@theme inline` 블록을 고치거나 색 변수를 더하지 않는다')
+  })
+
   it('작업 후 검사 스크립트를 실행해 error 0을 확인하라고 적는다', () => {
     const result = generate(GENERAL_INPUT)
 

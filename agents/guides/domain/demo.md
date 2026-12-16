@@ -29,7 +29,7 @@
 
 ## DEMO-03. after 프로젝트
 
-`examples/withdrawal-after/`: DEMO-02와 같은 골격 + `#2563eb`, 금융, 한국 관례, 둥글기 보통으로 생성한 결과물 전체 설치(`theme.css`, `AGENTS.md`, `DESIGN.md`, `design-rules.json`, 검사 스크립트, 도메인 컴포넌트).
+`examples/withdrawal-after/`: DEMO-02와 같은 골격 + `#2563eb`, 금융, 한국 관례, 둥글기 보통으로 생성한 결과물 전체 설치(`theme.css`, `AGENTS.md`, `DESIGN.md`, `design-rules.json`, 검사 스크립트, 도메인 컴포넌트). 설치는 생성된 `DESIGN.md` 설치 절의 "파일을 직접 복사해 설치" 방법(OUT-04 2)대로 한다: 전역 CSS `src/app/globals.css`의 shadcn 기본 토큰 블록을 지우고 `@import "tailwindcss";` 다음 줄에 `@import "../styles/theme.css";`를 넣는다. `tools/build-examples.mjs`가 이 연결을 쓰고, 테스트가 안내의 예와 같은지 확인한다.
 
 두 폴더 모두 루트 Yarn 워크스페이스에서 **제외**한다(독립 프로젝트).
 

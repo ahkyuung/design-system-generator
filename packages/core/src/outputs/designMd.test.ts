@@ -88,6 +88,59 @@ describe('designMd (OUT-04)', () => {
     }
   })
 
+  it('설치 절이 입력값 절보다 앞에 있고 레지스트리 설치와 직접 복사 두 방법을 나눠 적는다', () => {
+    const result = generate(FINANCE_KR_INPUT)
+
+    const markdown = designMd(result)
+
+    expect(markdown.indexOf('## 설치\n')).toBeGreaterThan(-1)
+    expect(markdown.indexOf('## 설치\n')).toBeLessThan(markdown.indexOf('## 입력값\n'))
+    expect(markdown).toContain('### shadcn 레지스트리로 설치')
+    expect(markdown).toContain('`npx shadcn@latest add <항목 주소>`')
+    expect(markdown).toContain('### 파일을 직접 복사해 설치')
+  })
+
+  it('직접 복사 안내에 @import "tailwindcss"; 다음 줄의 theme.css 연결과 src/app/globals.css 기준 상대 경로를 적는다 (OUT-02)', () => {
+    const result = generate(FINANCE_KR_INPUT)
+
+    const markdown = designMd(result)
+
+    expect(markdown).toContain(
+      '`src/app/globals.css`이면 다음과 같다.\n\n   ```css\n   @import "tailwindcss";\n   @import "../styles/theme.css";\n   ```\n'
+    )
+    expect(markdown).toContain('전역 CSS 위치에 따라 다르다')
+    expect(markdown).not.toContain('"./styles/theme.css"')
+  })
+
+  it('직접 복사 안내에 기존 shadcn 기본 토큰 블록을 지우라는 것과 검사 명령을 적는다', () => {
+    const result = generate(GENERAL_INPUT)
+
+    const markdown = designMd(result)
+
+    expect(markdown).toContain('3. 전역 CSS에 shadcn 기본 `@custom-variant dark`, `:root`, `.dark`, `@theme inline` 블록이 있으면 지운다.')
+    expect(markdown).toContain('`@layer base`는 그대로 둔다.')
+    expect(markdown).toContain('4. `node scripts/check-design-rules.mjs`를 실행해 error 0을 확인한다.')
+  })
+
+  it('finance면 도메인 컴포넌트가 요구하는 cn과 class-variance-authority, 레지스트리 의존 항목을 적는다', () => {
+    const result = generate(FINANCE_KR_INPUT)
+
+    const markdown = designMd(result)
+
+    expect(markdown).toContain('4. `StatusBadge`는 `@/lib/utils`의 `cn`과 `class-variance-authority`를, `PriceText`는 `cn`을 쓴다.')
+    expect(markdown).toContain('5. `node scripts/check-design-rules.mjs`를 실행해 error 0을 확인한다.')
+    expect(markdown).toContain('`status-badge`, `price-text` 항목은 `utils`(`cn`)와 `theme` 항목을 `registryDependencies`로 적어 둔다.')
+  })
+
+  it('general이면 설치 안내에 도메인 컴포넌트 이야기가 없다', () => {
+    const result = generate(GENERAL_INPUT)
+
+    const markdown = designMd(result)
+
+    expect(markdown).not.toContain('class-variance-authority')
+    expect(markdown).not.toContain('status-badge')
+  })
+
   it('재생성 방법에 정규화된 입력과 생성기 버전을 적는다', () => {
     const result = generate(FINANCE_KR_INPUT)
 

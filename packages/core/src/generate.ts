@@ -6,6 +6,7 @@ import { agentsMd } from './outputs/agentsMd'
 import { checkDesignRulesMjs } from './outputs/checkDesignRulesMjs'
 import { designMd } from './outputs/designMd'
 import { designRulesJson } from './outputs/designRulesJson'
+import { CHECK_SCRIPT_PATH, THEME_CSS_PATH } from './outputs/outputs.constant'
 import type { IOutputContext } from './outputs/outputs.interface'
 import { priceTextTsx } from './outputs/priceTextTsx'
 import { statusBadgeTsx } from './outputs/statusBadgeTsx'
@@ -35,8 +36,8 @@ const OUTPUT_FILE_SPECS: readonly IOutputFileSpec[] = [
   { path: 'AGENTS.md', create: agentsMd, isIncluded: always },
   { path: 'DESIGN.md', create: designMd, isIncluded: always },
   { path: 'design-rules.json', create: designRulesJson, isIncluded: always },
-  { path: 'scripts/check-design-rules.mjs', create: checkDesignRulesMjs, isIncluded: always },
-  { path: 'src/styles/theme.css', create: themeCss, isIncluded: always },
+  { path: CHECK_SCRIPT_PATH, create: checkDesignRulesMjs, isIncluded: always },
+  { path: THEME_CSS_PATH, create: themeCss, isIncluded: always },
   { path: 'src/components/domain/status-badge.tsx', create: statusBadgeTsx, isIncluded: isFinance },
   { path: 'src/components/domain/price-text.tsx', create: priceTextTsx, isIncluded: isFinance },
 ]

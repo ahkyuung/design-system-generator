@@ -31,3 +31,5 @@ export const fileTab = (page: Page, path: string) => page.getByRole('tab', { nam
 export const fileCopyButton = (page: Page, path: string) => page.getByRole('button', { name: `${path} 복사`, exact: true })
 export const installCopyButton = (page: Page, slug: string) => page.getByRole('button', { name: `${slug} 설치 명령 복사`, exact: true })
 export const installCopyButtons = (page: Page) => page.getByRole('button', { name: /^.+ 설치 명령 복사$/ })
+export const manualInstallGuide = (page: Page) => page.getByRole('region', { name: '직접 복사해 설치할 때' })
+export const themeImportExample = (page: Page) => manualInstallGuide(page).getByTestId('theme-import-example')

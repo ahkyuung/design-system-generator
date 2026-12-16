@@ -1,6 +1,6 @@
 import { DEFAULT_PRICE_CONVENTION } from '../input'
 import type { TTokenName } from '../tokens.constant'
-import { GENERATOR_NAME, PRICE_CONVENTION_DESCRIPTIONS } from './outputs.constant'
+import { CHECK_COMMAND, GENERATOR_NAME, PRICE_CONVENTION_DESCRIPTIONS, THEME_CSS_PATH } from './outputs.constant'
 import type { IOutputContext } from './outputs.interface'
 import { getTokenNames, toFileContent } from './outputs.util'
 
@@ -86,6 +86,10 @@ export const agentsMd = (context: Readonly<IOutputContext>): string => {
     '- 포커스 표시 제거: `outline-none`을 쓰면 `focus-visible:ring-2 focus-visible:ring-ring`을 함께 쓴다 (DS007)',
     '- 간격·크기·둥글기의 임의 값: `p-[13px]`, `rounded-[7px]`. 스케일 값과 `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`을 쓴다 (DS004)',
     '',
+    '## 테마 파일',
+    '',
+    `- 토큰 정의는 \`${THEME_CSS_PATH}\`에 있고 전역 CSS가 이 파일을 불러온다. 이 파일과 전역 CSS의 \`:root\`, \`.dark\`, \`@theme inline\` 블록을 고치거나 색 변수를 더하지 않는다. 값을 바꾸려면 다시 생성한다.`,
+    '',
     '## 다크 모드',
     '',
     '- 다크 모드는 토큰이 처리한다. 루트 요소에 `dark` 클래스가 붙으면 모든 토큰이 다크 값으로 바뀐다.',
@@ -94,7 +98,7 @@ export const agentsMd = (context: Readonly<IOutputContext>): string => {
     ...(isFinance ? createFinanceSection(context) : []),
     '## 작업 후 검사',
     '',
-    '작업이 끝나면 `node scripts/check-design-rules.mjs`를 실행하고 error 0을 확인한다. error가 있으면 고친 뒤 다시 실행한다.',
+    `작업이 끝나면 \`${CHECK_COMMAND}\`를 실행하고 error 0을 확인한다. error가 있으면 고친 뒤 다시 실행한다.`,
     '`src/components/ui/**`(shadcn 원본)는 검사에서 빠진다. 규칙 등급은 `design-rules.json`에 있다.',
   ])
 }

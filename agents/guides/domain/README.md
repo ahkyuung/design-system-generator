@@ -9,7 +9,7 @@
 | [palette.md](palette.md) | `PAL` | OKLCH 팔레트 생성 | `E2E-PRV-04~05` → e2e-preview |
 | [tokens.md](tokens.md) | `SEM` | 의미 토큰과 금융 도메인 토큰 | `E2E-PRV-01~03` → e2e-preview |
 | [contrast.md](contrast.md) | `CON` | 대비 검증과 자동 보정 | `E2E-RPT-01~04` → e2e-report |
-| [outputs.md](outputs.md) | `OUT` | 생성 결과물 (테마 CSS, 규칙 문서, 컴포넌트) | `E2E-EXP-01~03` → e2e-export |
+| [outputs.md](outputs.md) | `OUT` | 생성 결과물 (테마 CSS, 규칙 문서, 컴포넌트) | `E2E-EXP-01~04` → e2e-export |
 | [checker.md](checker.md) | `CHK`, `DS` | 디자인 규칙 검사 스크립트 | 없음 (단위 테스트) |
 | [api.md](api.md) | `API` | 생성 API, 저장, shadcn 레지스트리 | `E2E-REG-01~05` → e2e-registry |
 | [web.md](web.md) | `WEB` | 생성기 화면 | `E2E-GEN-10~13`, `E2E-A11Y-01~04` → e2e-generator, e2e-a11y |

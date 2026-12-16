@@ -1,9 +1,14 @@
 // 출처: https://ui.shadcn.com/docs/registry/registry-item-json , https://ui.shadcn.com/docs/registry/registry-json
 // 스키마: https://ui.shadcn.com/schema/registry-item.json , https://ui.shadcn.com/schema/registry.json (2026-12-17 확인)
 
+import { CHECK_SCRIPT_PATH, THEME_CSS_PATH } from '../outputs/outputs.constant'
+
 export const REGISTRY_ITEM_SCHEMA_URL = 'https://ui.shadcn.com/schema/registry-item.json'
 
 export const REGISTRY_SCHEMA_URL = 'https://ui.shadcn.com/schema/registry.json'
+
+/** API-05 */
+export const SHADCN_ADD_COMMAND = 'npx shadcn@latest add'
 
 /** API-05 */
 export const REGISTRY_INDEX_FILE_NAME = 'registry.json'
@@ -30,8 +35,8 @@ export const UTILS_REGISTRY_DEPENDENCY = 'utils'
 export const STATUS_BADGE_DEPENDENCIES = ['class-variance-authority'] as const
 
 export const REGISTRY_ITEM_FILE_PATHS = {
-  theme: ['src/styles/theme.css'],
-  rules: ['AGENTS.md', 'DESIGN.md', 'design-rules.json', 'scripts/check-design-rules.mjs'],
+  theme: [THEME_CSS_PATH],
+  rules: ['AGENTS.md', 'DESIGN.md', 'design-rules.json', CHECK_SCRIPT_PATH],
   'status-badge': ['src/components/domain/status-badge.tsx'],
   'price-text': ['src/components/domain/price-text.tsx'],
 } as const satisfies Record<TRegistryItemSlug, readonly string[]>

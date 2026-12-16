@@ -30,6 +30,7 @@ interface IDesignSystemResponse {
 - ID = `sha256(정규화된 입력의 정렬된 JSON + "|" + 생성기 주 버전)`의 앞 16자(16진수 소문자).
 - **정렬된 JSON**: 객체 키를 재귀적으로 사전순 정렬한 뒤 공백 없이 직렬화. 키 순서가 달라도 같은 ID가 나와야 한다(테스트).
 - 생성기 주 버전이 바뀌면(결과물이 달라지는 변경) ID도 바뀐다. 부/수 버전 변경은 결과물 형식이 같아야 한다.
+- 주 버전을 올리는 의무는 첫 운영 배포(T11) 뒤부터 적용한다. 올리는 목적은 이미 저장된 ID가 예전 결과물을 가리키지 않게 하는 것인데, 그 전에는 저장된 ID가 없다. 첫 운영 배포 전에는 결과물이 달라져도 `1`에 둔다.
 - 해시 계산은 `packages/core`의 순수 함수로 둔다(`createDesignSystemId`, `packages/core/src/designSystemId.ts`). Node `crypto`와 Web Crypto 양쪽에서 같은 값이 나와야 하므로, core는 해시 함수를 주입받는다. 서버는 Node `crypto`의 SHA-256을 넘긴다(`apps/web/src/server/hash.ts`).
 
 ## API-03. 저장 (Supabase Postgres + Drizzle)

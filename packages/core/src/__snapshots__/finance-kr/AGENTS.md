@@ -51,6 +51,10 @@
 - 포커스 표시 제거: `outline-none`을 쓰면 `focus-visible:ring-2 focus-visible:ring-ring`을 함께 쓴다 (DS007)
 - 간격·크기·둥글기의 임의 값: `p-[13px]`, `rounded-[7px]`. 스케일 값과 `rounded-sm`, `rounded-md`, `rounded-lg`, `rounded-xl`을 쓴다 (DS004)
 
+## 테마 파일
+
+- 토큰 정의는 `src/styles/theme.css`에 있고 전역 CSS가 이 파일을 불러온다. 이 파일과 전역 CSS의 `:root`, `.dark`, `@theme inline` 블록을 고치거나 색 변수를 더하지 않는다. 값을 바꾸려면 다시 생성한다.
+
 ## 다크 모드
 
 - 다크 모드는 토큰이 처리한다. 루트 요소에 `dark` 클래스가 붙으면 모든 토큰이 다크 값으로 바뀐다.

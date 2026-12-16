@@ -122,7 +122,7 @@ after (`results/after.txt`):
   Only in examples/withdrawal-after/src: styles
   ```
 
-- **globals.css 연결**: after는 shadcn 기본 토큰 블록(`@custom-variant dark`, `@theme inline`, `:root`, `.dark`)을 빼고 `@import "tailwindcss";` 다음 줄에 `@import "../styles/theme.css";`를 넣었다. 생성된 `theme.css`가 같은 블록을 생성 토큰으로 준다. `@layer base`는 두 폴더가 같다. shadcn 기본에 있던 `chart-*`, `sidebar-*` 토큰은 생성 결과물에 없어서 after에는 없다(설치한 7개 컴포넌트는 쓰지 않는다).
+- **globals.css 연결**: after는 shadcn 기본 토큰 블록(`@custom-variant dark`, `@theme inline`, `:root`, `.dark`)을 빼고 `@import "tailwindcss";` 다음 줄에 `@import "../styles/theme.css";`를 넣었다. 생성된 `theme.css`가 같은 블록을 생성 토큰으로 준다. 생성된 `DESIGN.md` 설치 절의 "파일을 직접 복사해 설치" 방법과 같은 연결이다(`tools/build-examples.test.mjs`가 확인). `@layer base`는 두 폴더가 같다. shadcn 기본에 있던 `chart-*`, `sidebar-*` 토큰은 생성 결과물에 없어서 after에는 없다(설치한 7개 컴포넌트는 쓰지 않는다).
 - **같은 프롬프트**: 두 세션 모두 [prompt.md](prompt.md)를 그대로 붙인다. 마지막 문장("프로젝트에 있는 규칙이 있다면 따라 줘")도 두 쪽에 같이 들어간다.
 - **같은 검사기**: 두 폴더 모두 `packages/checker/src/check-design-rules.mjs` 원본으로 잰다. after에 설치된 `scripts/check-design-rules.mjs`는 원본과 바이트 단위로 같아야 하며, 다르면 `yarn check:examples`가 측정하지 않고 실패한다. 규칙 등급과 `include`/`exclude`는 두 설정이 같고(테스트로 확인), `tokens`만 다르다(before: shadcn 기본 31개, after: 생성 토큰 32개).
 - **before 설정을 폴더 밖에 둔 이유**: before 폴더 안에 `design-rules.json`이 있으면 before 세션의 에이전트가 그것을 규칙으로 읽을 수 있다. 그러면 "규칙 없는 프로젝트"라는 조건이 깨진다. 그래서 `config/before-rules.json`에 두고 `--config`로 넘긴다(`DEMO-02`). before 폴더에는 이 저장소·검사기·규칙을 가리키는 주석이나 파일도 넣지 않았다.

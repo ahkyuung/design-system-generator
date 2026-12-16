@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, posix, resolve } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -67,6 +67,17 @@ test('toAfterGlobalsCss: 기본 토큰 블록을 theme.css import로 바꾸고 @
   const css = toAfterGlobalsCss(BEFORE_GLOBALS)
   assert.equal(css, `@import "tailwindcss";\n${THEME_IMPORT}\n\n@layer base {\n  body {\n    @apply bg-background;\n  }\n}\n`)
   assert.throws(() => toAfterGlobalsCss(':root {}\n'))
+})
+
+test('생성된 DESIGN.md의 직접 복사 안내 예가 after 전역 CSS의 실제 연결 줄과 같고, 경로는 전역 CSS에서 theme.css까지의 상대 경로다 (OUT-02, OUT-04)', async () => {
+  const files = await generateDemoFiles()
+  const designMd = files.find(file => file.path === 'DESIGN.md')?.content ?? ''
+  const themePath = files.find(file => file.path.endsWith('/theme.css'))?.path ?? ''
+  const afterGlobals = readFileSync(join(REPO_ROOT, AFTER_DIR, GLOBALS_PATH), 'utf8')
+  const [tailwindLine, themeLine] = afterGlobals.split('\n')
+
+  assert.equal(themeLine, `@import "${posix.relative(posix.dirname(GLOBALS_PATH), themePath)}";`)
+  assert.ok(designMd.includes(`\`${GLOBALS_PATH}\`이면 다음과 같다.\n\n   \`\`\`css\n   ${tailwindLine}\n   ${themeLine}\n   \`\`\`\n`), designMd)
 })
 
 test('run: 생성 → check 통과 → 결과물 변조나 남는 파일은 check 실패, 화면 파일은 복사·비교하지 않는다', async () => {
