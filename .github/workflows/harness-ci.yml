@@ -24,6 +24,8 @@ jobs:
         run: corepack enable
       - run: yarn install --immutable
       - run: yarn harness:check
+      - run: yarn test
+      - run: yarn build
 
   # 수동 전용: 유료 모델 호출이 있다. PR·push에서는 실행되지 않는다.
   router-eval:

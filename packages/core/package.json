@@ -1,0 +1,14 @@
+{
+  "name": "@dsg/core",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "yarn run -T tsc -p tsconfig.json --noEmit",
+    "test": "yarn run -T vitest run",
+    "typecheck": "yarn run -T tsc -p tsconfig.json --noEmit"
+  }
+}

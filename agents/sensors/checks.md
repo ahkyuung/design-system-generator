@@ -13,12 +13,12 @@
 | ⑤ 하네스 | 하네스 파일(AGENTS.md, agents/, .claude/, tools/)을 바꿨을 때 | `yarn harness:check` |
 | ⑥ 의존성 감사 | 의존성을 바꿨을 때 | `yarn npm audit --all --recursive` |
 
-> 활성 조건: ①의 앱 테스트, ②~④는 앱 생성 후. 지금은 ⑤와 ⑥만 돈다.
+> 활성 조건: ①은 지금 돈다(`yarn test`는 Vitest로 `packages/*` 단위 테스트를 실행, `apps/*`는 앱이 생기면 같은 설정에 잡힌다). ②~④(E2E)는 앱 생성 후. ⑤와 ⑥도 돈다.
 
 ## 2. `yarn harness:check`가 하는 일
 
 1. Biome (`yarn lint`)
-2. 훅 타입 검사 (`yarn typecheck`)
+2. 타입 검사 (`yarn typecheck`) — 루트(훅, `vitest.config.ts`)와 각 워크스페이스 패키지
 3. 하네스 단위 테스트 (`yarn test:harness`) — `.claude/jev/test/`, `tools/**/*.test.mjs`
 4. Codex 생성물 일치 (`yarn sync:agents --check`)
 5. 이전 이름 검사 (`yarn name-guard`)
@@ -40,5 +40,5 @@
 
 ## 4. CI
 
-- 원격 저장소가 생기면 PR·push마다 `harness-ci.yml`이 `yarn harness:check`를 돈다. 지금은 로컬 실행(⑤)이 정본이다.
-- 앱이 생기면 같은 워크플로에 ①과 ④를 추가한다.
+- 원격 저장소가 생기면 PR·push마다 `harness-ci.yml`이 `yarn harness:check`, `yarn test`, `yarn build`를 돈다. 지금은 로컬 실행(①, ⑤)이 정본이다.
+- 앱이 생기면 같은 워크플로에 ④를 추가한다.
