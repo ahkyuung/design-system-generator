@@ -10,7 +10,7 @@
 - [x] T2. core: 입력과 팔레트
 - [x] T3. core: 의미·도메인 토큰
 - [x] T4. core: 대비 검증과 보정
-- [ ] T5. core: 결과물 생성
+- [x] T5. core: 결과물 생성
 - [ ] T6. checker: 규칙 검사
 - [ ] T7. api: 앱 골격, 생성 API와 레지스트리
 - [ ] T8. web: 생성기 화면과 E2E
@@ -133,6 +133,7 @@
   - ID 생성(`createDesignSystemId`, 해시 주입), 본문 2KB 제한, 출처 검사, 오류 형식(`API-07`)
   - 레지스트리 변환은 `@dsg/core`의 순수 함수로. **shadcn 레지스트리 스키마를 공식 문서에서 확인**하고 fixture로 저장, URL을 주석에
   - 통합 테스트(`*.integration.test.ts`): 로컬 DB에서만, 원격 주소면 거부
+  - T5에서 남긴 자리표시 두 곳을 정한다: 결과물 `design-rules.json`의 `$schema` 주소와 `DESIGN.md`의 재생성 안내(생성기 URL + ID). `generate`에 사이트 주소·ID를 넘기는 옵션을 둘지, 두 항목을 결과물에서 뺄지 태스크 시작 때 정한다
 - **완료 조건**
   - [ ] `DONE-04`의 다섯 시나리오가 통합 테스트로 통과
   - [ ] ID가 키 순서와 무관 (같은 내용, 다른 키 순서 → 같은 ID)

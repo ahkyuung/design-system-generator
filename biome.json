@@ -21,6 +21,7 @@
       "!.codex/**",
       "!.claude/skills/security-audit/**",
       "!packages/checker/fixtures/**",
+      "!packages/core/src/__snapshots__/**",
       "!tools/**/fixtures/**"
     ]
   },

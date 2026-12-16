@@ -1,6 +1,3 @@
-/** API-02 */
-export const GENERATOR_MAJOR = 1
-
 export type { IOklch } from './color/color.interface'
 export { getContrastRatio } from './color/contrast'
 export { isInSrgbGamut } from './color/gamut'
@@ -9,6 +6,9 @@ export { checkAndAdjust } from './contrast-checks'
 export type { TCheckStatus, TContrastLevel } from './contrast-checks.constant'
 export { CHECK_STATUSES, CONTRAST_LEVELS, CONTRAST_PAIRS } from './contrast-checks.constant'
 export type { ICheckAndAdjustResult, IContrastCheckResult, IContrastPair, IContrastReport } from './contrast-checks.interface'
+export type { IGeneratedFile, IGenerateResult } from './generate'
+export { GENERATOR_VERSION, generate } from './generate'
+export { GENERATOR_MAJOR } from './generator.constant'
 export type { INormalizedInput, TDesignSystemInput, TDomain, TPriceConvention, TRadius } from './input'
 export { DOMAINS, designSystemInputSchema, normalizeInput, PRICE_CONVENTIONS, RADII } from './input'
 export type { ICreatePaletteOptions, TPalette, TPaletteSet } from './palette'
