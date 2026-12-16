@@ -5,6 +5,7 @@
 - E2E는 **로컬 Postgres**(`yarn db:start`, `localhost:54329`)만 쓴다. 실행 방법은 [data.md](../environment/data.md) §1. Supabase(미리보기·운영)에 연결하지 않는다.
 - 전체 실행(`globalSetup`)마다 새 데이터베이스 `dsg_e2e_<타임스탬프>`를 만들고 Drizzle 마이그레이션을 적용한다. 끝나면(`globalTeardown`) 지운다. 이전 실행의 데이터가 남지 않는다.
 - 앱 서버(`webServer`)는 이 데이터베이스 주소를 `DATABASE_URL`로 받아 뜬다.
+- 구현: DB 이름은 `playwright.config.ts`가 처음 읽힐 때 `e2e/_support/env.ts`가 정해 `E2E_DATABASE_NAME`에 둔다(워커·앱 서버가 물려받는다). Playwright는 `webServer`를 `globalSetup`보다 먼저 띄우므로, 앱의 준비 확인 주소(`/`)는 DB를 쓰지 않고, 첫 테스트 전에 `e2e/_support/globalSetup.ts`가 DB를 만든다. 만들기·마이그레이션·지우기는 통합 테스트와 같은 `apps/web/src/test/testDatabase.ts`를 쓴다.
 
 ### 원격 DB 거부 (실행 전 차단)
 `globalSetup`은 `DATABASE_URL`의 호스트가 `localhost`, `127.0.0.1`, `::1` 중 하나가 아니면 **즉시 실패**한다. 메시지: `E2E는 로컬 DB만 사용합니다. 현재 호스트: <host>`. `.env.local`(Vercel에서 받은 값)이 섞여 들어오는 것을 막기 위해, E2E 설정은 `.env.local`을 읽지 않고 `.env.e2e`만 읽는다.

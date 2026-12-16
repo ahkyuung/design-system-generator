@@ -8,18 +8,18 @@
 |---|---|---|
 | ① 작업 단위 | 커밋할 때마다 | `yarn lint && yarn typecheck && yarn test` (바뀐 패키지만 돌릴 땐 `yarn workspace <pkg> test`) |
 | ①-b 통합 테스트 | API·DB(`apps/web/src/app/**`, `apps/web/src/server/**`, `apps/web/drizzle/**`)를 바꿨을 때 | `yarn db:start && yarn workspace @dsg/web test:integration` (끝나면 `yarn db:stop`). 로컬 DB만, [data.md](environment/data.md) §1 |
-| ② 새 E2E burn-in | 태스크 마지막 커밋 전, 새로 쓰거나 고친 스펙 | `yarn e2e:burn-in <spec...>` ([e2e-common.md](test-authoring/e2e-common.md) §9) |
-| ③ 범위 E2E | 태스크 마지막 커밋 전 | `yarn test:e2e:scope` — 바뀐 파일이 닿는 스펙만 |
-| ④ 전체 E2E | 사용자가 명시할 때, CI | `yarn e2e` |
+| ② 새 E2E burn-in | 태스크 마지막 커밋 전, 새로 쓰거나 고친 스펙 | `yarn db:start && yarn e2e:burn-in <spec...>` ([e2e-common.md](test-authoring/e2e-common.md) §9). 한 번 빌드한 뒤 순차·병렬 반복 실행, `e2e/_support/`가 바뀌었으면 자동 3회(`--rounds`로 지정 가능) |
+| ③ 범위 E2E | 태스크 마지막 커밋 전 | `yarn db:start && yarn test:e2e:scope` — 바뀐 파일(기준 `main`, `--base`로 변경)이 닿는 스펙만. `--list`는 고르기만 한다 |
+| ④ 전체 E2E | 사용자가 명시할 때, CI | `yarn db:start && yarn e2e` (파일 하나는 `yarn e2e:file <path>`). 앱은 `next build && next start`로 3100 포트에 뜨고 실행마다 `dsg_e2e_<타임스탬프>` DB를 만들고 지운다([e2e-data.md](test-authoring/e2e-data.md)). `E2E_SKIP_BUILD=1`이면 이미 있는 빌드를 쓴다 |
 | ⑤ 하네스 | 하네스 파일(AGENTS.md, agents/, .claude/, tools/)을 바꿨을 때 | `yarn harness:check` |
 | ⑥ 의존성 감사 | 의존성을 바꿨을 때 | `yarn npm audit --all --recursive` |
 
-> 활성 조건: ①은 지금 돈다(`yarn test`는 Vitest로 `packages/*`와 `apps/web`의 단위 테스트를 실행, 통합 테스트는 빼고). ①-b는 로컬 Postgres가 있을 때 돈다. ②~④(E2E)는 Playwright 설정(T8) 후. ⑤와 ⑥도 돈다.
+> 활성 조건: ①은 지금 돈다(`yarn test`는 Vitest로 `packages/*`와 `apps/web`의 단위 테스트를 실행, 통합 테스트는 빼고). ①-b는 로컬 Postgres가 있을 때 돈다. ②~④(E2E)는 T8부터 돈다(로컬 Postgres 필요, 끝나면 `yarn db:stop`). ⑤와 ⑥도 돈다.
 
 ## 2. `yarn harness:check`가 하는 일
 
 1. Biome (`yarn lint`)
-2. 타입 검사 (`yarn typecheck`) — 루트(훅, `vitest.config.ts`)와 각 워크스페이스 패키지
+2. 타입 검사 (`yarn typecheck`) — 루트(훅, `vitest.config.ts`), E2E(`e2e/tsconfig.json`: `e2e/**`, `playwright.config.ts`)와 각 워크스페이스 패키지
 3. 하네스 단위 테스트 (`yarn test:harness`) — `.claude/jev/test/`, `tools/**/*.test.mjs`
 4. Codex 생성물 일치 (`yarn sync:agents --check`)
 5. 이전 이름 검사 (`yarn name-guard`)

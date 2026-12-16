@@ -6,8 +6,8 @@
 // 공식 스키마가 바뀌면 다시 받아 덮어쓰고 날짜를 고침
 
 import type { TJsonSchema } from '../jsonSchema'
-import registryItemSchema from './shadcnRegistryItemSchema.json'
-import registrySchema from './shadcnRegistrySchema.json'
+import registryItemSchema from './shadcnRegistryItemSchema.json' with { type: 'json' }
+import registrySchema from './shadcnRegistrySchema.json' with { type: 'json' }
 
 /** 레지스트리 문서의 `items[].$ref`가 가리키는 주소 */
 const REGISTRY_ITEM_SCHEMA_URL = 'https://ui.shadcn.com/schema/registry-item.json'

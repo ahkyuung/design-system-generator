@@ -15,11 +15,11 @@
 | 상태 배지 | 영역 안에서 `getByText('출금 가능')` 등 기획 문서의 예시 문구 |
 
 ## 필수 단언
-- **변수 범위**: 미리보기 래퍼의 계산된 CSS 변수(`getComputedStyle(el).getPropertyValue('--primary')`)가 API 응답 `tokens.light.primary`의 `formatOklch` 값과 같다. 다크 영역은 `tokens.dark`와 비교.
+- **변수 범위**: 미리보기 래퍼의 계산된 CSS 변수(`getComputedStyle(el).getPropertyValue('--primary')`)가 생성된 토큰 값과 같다. 조회 API 응답(`IDesignSystemResponse`)에는 토큰이 없으므로, 같은 토큰을 담은 테마 레지스트리 항목 `/registry/<id>/theme.json`의 `cssVars.light`(`formatOklch` 값, `radius` 포함)와 비교한다(`e2e/_support/api.ts`의 `fetchThemeCssVars`). 다크 영역은 `cssVars.dark`와 비교.
 - **범위 누수 없음**: 미리보기 밖 요소(페이지 헤더)의 `--primary`는 생성 결과와 **다르다**(앱 자체 테마 유지).
 - **팔레트 글자 표시**: 견본마다 단계 이름, `oklch(...)`, hex 글자가 보인다(색만 보여주지 않는다, `WEB-04`).
 - **도메인 컴포넌트**: 금융이면 상태 배지 5종과 가격 표시 3종(양수·음수·0)이 보이고, 가격 표시에 부호 글자(+/−)와 `sr-only` 설명(`상승`/`하락`/`변동 없음`)이 있다. 일반이면 둘 다 없다(`toHaveCount(0)`).
-- **관례 반영**: 한국 관례의 양수 가격 요소와 글로벌 관례의 양수 가격 요소의 계산된 `color`가 다르다. 기대 색은 API 응답 `tokens.light['price-up']`.
+- **관례 반영**: 한국 관례의 양수 가격 요소와 글로벌 관례의 양수 가격 요소의 계산된 `color`가 다르다. 기대 색은 각 결과의 테마 항목 `cssVars.light['price-up']`.
 
 ## 함정
 - 계산된 색은 브라우저가 `oklch(...)` 또는 `rgb(...)`로 돌려줄 수 있다. 비교는 `e2e/_support/color.ts`의 `toComparableColor()`로 같은 형식(sRGB 0~255 정수)으로 바꾼 뒤 한다. 문자열을 그대로 비교하지 않는다.

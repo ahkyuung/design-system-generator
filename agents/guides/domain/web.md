@@ -1,6 +1,6 @@
 # 생성기 화면 (WEB)
 
-브랜드 색을 넣고 결과를 미리 보고 가져가는 화면. 구현 위치: `apps/web/src/app/` (Next.js App Router), 화면 컴포넌트는 `apps/web/src/features/generator/`.
+브랜드 색을 넣고 결과를 미리 보고 가져가는 화면. 구현 위치: `apps/web/src/app/` (Next.js App Router), 화면 컴포넌트는 `apps/web/src/features/` (입력·결과 조립 `generator/`, 미리보기·팔레트 `preview/`, 리포트 `report/`, 결과물·설치 `export/`).
 
 ## 화면 구성
 

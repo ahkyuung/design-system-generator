@@ -9,11 +9,11 @@
 
 ## 필수 단언
 - **레지스트리 인덱스**: `GET /registry/<id>/registry.json` → `200`, 항목 목록이 도메인에 맞다(금융이면 컴포넌트 2개 포함).
-- **항목 스키마**: 각 항목 JSON이 저장소에 보관한 shadcn 레지스트리 항목 스키마(`e2e/_support/schemas/registry-item.json`)를 통과한다. 검증 함수는 `e2e/_support/schema.ts` 하나만 쓴다.
+- **항목 스키마**: 각 항목 JSON이 저장소에 보관한 shadcn 레지스트리 항목 스키마를 통과한다. 스키마는 API 통합 테스트와 같은 보관본(`apps/web/src/test/__fixtures__/shadcnRegistryItemSchema.json`, `shadcnRegistrySchema.json`)을 쓰고, 검증 함수는 `e2e/_support/schema.ts` 하나만 쓴다.
 - **항목 내용 = 결과물**: 항목 안 파일 내용이 `GET /api/design-systems/<id>` 응답의 같은 경로 파일 `content`와 같다.
 - **공개 읽기**: 레지스트리와 조회 응답에 `Access-Control-Allow-Origin: *`.
 - **출처 제한**: 허용 목록 밖 `Origin` 헤더로 `POST /api/design-systems` → `403`. 허용 출처(`ALLOWED_ORIGINS`)로는 `201` 또는 `200`.
 
 ## 함정
 - shadcn CLI로 실제 설치(`npx shadcn add`)까지 하는 테스트는 E2E에 넣지 않는다. 외부 패키지 다운로드가 필요하고(`e2e-data.md` §4 위반) 느리다. 설치 확인은 데모(`DEMO`) 단계의 수동 절차로 한다.
-- 스키마 파일은 공식 문서에서 받은 날짜와 URL을 파일 옆 `README`에 적는다. 스키마를 고칠 때는 날짜를 갱신한다.
+- 스키마 파일을 받은 날짜와 URL은 `apps/web/src/test/__fixtures__/shadcnSchemas.ts` 머리 주석에 적는다. 스키마를 고칠 때는 날짜를 갱신한다.

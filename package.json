@@ -17,7 +17,7 @@
   "scripts": {
     "lint": "biome check . --diagnostic-level=error",
     "format": "biome check --write .",
-    "typecheck": "tsc -p tsconfig.json --noEmit && yarn workspaces foreach --all --exclude design-system-generator run typecheck",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p e2e/tsconfig.json --noEmit && yarn workspaces foreach --all --exclude design-system-generator run typecheck",
     "test": "vitest run",
     "build": "yarn workspaces foreach --all --topological --exclude design-system-generator run build",
     "db:start": "node tools/local-db.mjs start",
@@ -30,14 +30,21 @@
     "sync:checker": "node tools/sync-checker.mjs",
     "name-guard": "node tools/name-guard.mjs",
     "doc-links": "node tools/doc-links.mjs",
+    "e2e": "playwright test",
+    "e2e:file": "playwright test",
+    "e2e:burn-in": "node tools/e2e-burn-in.mjs",
+    "test:e2e:scope": "node tools/e2e-scope.mjs",
     "e2e:lint": "node tools/e2e-lint.mjs",
     "skill-evals": "node tools/skill-evals/run.mjs",
     "cleanup": "node tools/cleanup.mjs",
     "check:examples": "node -e \"const fs=require('node:fs');if(!['examples/withdrawal-before','examples/withdrawal-after'].some(p=>fs.existsSync(p))){console.log('check:examples: 대상 없음');process.exit(0)}console.error('check:examples: 아직 구현되지 않음(T9)');process.exit(1)\""
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.3.11",
+    "@playwright/test": "1.65.2",
     "@types/node": "24.10.1",
+    "playwright-core": "1.65.2",
     "typescript": "5.9.3",
     "vite": "8.4.2",
     "vitest": "5.1.2"

@@ -1,6 +1,8 @@
 import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
+import './globals.css'
+
 interface IRootLayoutProps {
   children: ReactNode
 }
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: IRootLayoutProps) {
   return (
     <html lang='ko'>
-      <body>{children}</body>
+      <body className='min-h-screen bg-background font-sans text-foreground antialiased'>{children}</body>
     </html>
   )
 }

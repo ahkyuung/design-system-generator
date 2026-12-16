@@ -1,4 +1,4 @@
-import packageJson from '../package.json'
+import packageJson from '../package.json' with { type: 'json' }
 import { checkAndAdjust } from './contrast-checks'
 import type { INormalizedInput } from './input'
 import { normalizeInput } from './input'

@@ -17,7 +17,7 @@ tools/                       # 하네스 스크립트 (검사, eval)
 apps/web/                    # Next.js 앱
 packages/core/               # @dsg/core — 생성 로직
 packages/checker/            # @dsg/checker — 규칙 검사 스크립트
-e2e/<도메인>/                 # Playwright 스펙
+e2e/<도메인>/                 # Playwright 스펙 (공용 헬퍼 e2e/_support/, 설정 playwright.config.ts)
 examples/                    # 데모 (워크스페이스 밖)
 ```
 
@@ -42,13 +42,13 @@ src/
   app/                    # 라우트만 (page.tsx, layout.tsx, route.ts). 로직을 두지 않는다
     api/design-systems/
     registry/[id]/[item]/
-    design-systems/[id]/
-  features/<기능>/         # 화면 기능 단위: 컴포넌트, 훅, 상태, 상수
+    (generator)/           # 생성기 화면 레이아웃(입력 폼 유지): page.tsx(/), design-systems/[id]/(결과), error.tsx
+  features/<기능>/         # 화면 기능 단위: 컴포넌트, 훅, 상태, 상수 (generator, preview, report, export)
   components/ui/           # shadcn 원본 (CLI로 추가, 직접 수정 최소화)
   components/domain/       # StatusBadge, PriceText (core 템플릿과 같은 구현)
   server/                  # 서버 전용: db/(Drizzle), repositories, services, http/(오류·요청·응답 변환), env.ts, hash.ts
   lib/                     # 공용 유틸 (cn 등), api/(API 계약 타입)
-  test/                    # 테스트 도구: 로컬 DB 주소·원격 거부, JSON 스키마 검증기, __fixtures__/(shadcn 스키마), integration/
+  test/                    # 테스트 도구: 로컬 DB 주소·원격 거부, 테스트 DB 만들기(testDatabase.ts, 통합·E2E 공용), JSON 스키마 검증기, __fixtures__/(shadcn 스키마), integration/
 drizzle/                   # drizzle-kit이 만든 마이그레이션 SQL (손으로 고치지 않음, Biome 제외)
 ```
 

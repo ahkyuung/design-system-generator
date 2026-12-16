@@ -2,7 +2,7 @@
 
 어떤 코드가 어떤 스펙 ID에 닿는지, 그 ID를 어떤 테스트가 확인하는지 연결한다. 범위 E2E(`yarn test:e2e:scope`)와 `e2e-planner`가 이 표를 읽는다.
 
-> 활성 조건: 앱 생성 후. 경로는 [structure.md](../guides/structure.md) 기준이며, 파일이 생기면 이 표를 같은 커밋에서 고친다.
+> 활성 조건: T8부터 적용(앱과 Playwright 설정이 있다). 경로는 [structure.md](../guides/structure.md) 기준이며, 파일이 생기면 이 표를 같은 커밋에서 고친다.
 
 ## 1. 경로 → 스펙 ID
 
@@ -19,12 +19,18 @@
 | `apps/web/src/app/api/**`, `apps/web/src/server/**`, `apps/web/drizzle/**` | `API-*` |
 | `apps/web/src/test/**` | `API-*` (테스트 도구: 로컬 DB, 스키마 검증기, shadcn 스키마 fixture) |
 | `apps/web/src/app/registry/**` | `API-05`, `API-06`, `API-08` |
-| `apps/web/src/features/generator/**` | `WEB-01`, `WEB-02` |
+| `apps/web/src/features/generator/**` | `WEB-01`, `WEB-02` (결과 화면 조립 `DesignSystemResult`는 `WEB-03`~`WEB-06`에도 닿는다: `WEB-*`) |
 | `apps/web/src/features/preview/**`, `apps/web/src/components/domain/**` | `WEB-03`, `WEB-04`, `SEM-02`, `OUT-06` |
 | `apps/web/src/features/report/**` | `WEB-05` |
 | `apps/web/src/features/export/**` | `WEB-06` |
-| `apps/web/src/app/layout.tsx`, `apps/web/src/app/globals.css` | `WEB-08` (전체) |
-| `e2e/_support/**` | 전체 E2E (burn-in 3회) |
+| `apps/web/src/app/(generator)/**`, `apps/web/src/app/*.tsx`, `apps/web/src/components/ui/**`, `apps/web/src/lib/utils.ts`, `apps/web/src/lib/routes.ts`, `apps/web/src/lib/contrastSummary*` | `WEB-*` |
+| `apps/web/src/lib/api/**` | `API-*`, `WEB-02` |
+| `apps/web/src/app/layout.tsx`, `apps/web/src/app/globals.*`, `apps/web/design-rules.json`, `apps/web/postcss.config.mjs`, `apps/web/components.json` | `WEB-*` (화면 전체) |
+| `apps/web/vitest.config.ts`, `apps/web/vitest.integration.config.ts` | 없음 (단위·통합 테스트 설정) |
+| `e2e/_support/**`, `playwright.config.ts`, `e2e/tsconfig.json`, `.env.e2e` | 전체 E2E (`e2e/_support/`는 burn-in 3회) |
+| `package.json`, `yarn.lock`, `apps/web/package.json`, `apps/web/next.config.ts`, `apps/web/tsconfig.json` | 전체 E2E (의존성·빌드 설정) |
+
+`yarn test:e2e:scope`(`tools/e2e-scope.mjs`)가 이 표를 읽는다. 첫 칸의 `백틱` glob과 둘째 칸의 `백틱` 스펙 ID(패턴)만 쓰고, 둘째 칸에 백틱 ID 없이 "전체"가 있으면 모든 스펙을 고른다. 바뀐 스펙 파일(`e2e/**/*.spec.ts`)은 표와 관계없이 고른다. 문서·하네스 경로(`agents/`, `.claude/`, `tools/`, `*.md` 등)는 표에 없어도 경고하지 않는다.
 
 ## 2. 스펙 ID → 테스트
 
@@ -37,7 +43,7 @@
 | `OUT-*` | `packages/core` generate·outputs 스냅샷 | `E2E-EXP-01~03` |
 | `CHK-*`, `DS*` | `packages/checker` fixture 테스트 | 없음 |
 | `API-*` | `apps/web` 단위(`*.test.ts`)·통합(`*.integration.test.ts`) 테스트, `packages/core` designSystemId·registry 테스트 | `E2E-REG-01~05` |
-| `WEB-*` | 컴포넌트 단위 테스트(필요 시) | `E2E-GEN-10~13`, `E2E-A11Y-01~04` |
+| `WEB-*` | `apps/web` 순수 로직 단위 테스트(`features/**/*.util.test.ts`, `components/domain/domainComponents.test.ts`, `app/globals.test.ts`). 화면 동작은 E2E가 증명한다 | `E2E-GEN-10~13`, `E2E-A11Y-01~04` (+ 위 도메인별 E2E가 `WEB-01`~`WEB-06`을 함께 단언) |
 | `DEMO-*` | 없음 | 없음 (`yarn check:examples`) |
 
 ## 3. 빈 곳 찾기

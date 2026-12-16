@@ -56,6 +56,44 @@ jobs:
       - run: yarn install --immutable
       - run: yarn workspace @dsg/web test:integration
 
+  # 전체 E2E (checks.md ④, DONE-05). T8에서 추가했고 아직 GitHub에서 실행해 확인하지 않았다(로컬에서만 검증).
+  # Playwright가 앱을 next build && next start(3100)로 띄우고, .env.e2e의 관리용 주소(localhost:54329)에 실행마다 dsg_e2e_<타임스탬프> DB를 만들고 지운다.
+  e2e:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: yarn install --immutable
+      - name: Playwright Chromium 설치
+        run: yarn playwright install --with-deps chromium
+      - run: yarn e2e
+      - name: 실패 기록 올리기 (trace, 스크린샷, 375px 첨부)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: |
+            test-results/
+            playwright-report/
+          retention-days: 7
+
   # 수동 전용: 유료 모델 호출이 있다. PR·push에서는 실행되지 않는다.
   router-eval:
     if: github.event_name == 'workflow_dispatch'

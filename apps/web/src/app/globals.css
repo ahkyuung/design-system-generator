@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+/*
+ * 앱 자체 테마 (T-02, WEB-07). 아래 :root, .dark, @theme inline 값은 손으로 쓰지 않았다.
+ * @dsg/core generate({ brandColor: '#4338ca', name: 'dsg-app', domain: 'finance', priceConvention: 'kr', radius: 'md' })가 만든
+ * src/styles/theme.css의 같은 블록을 그대로 옮겼고, src/app/globals.test.ts가 생성 결과와 같은지 확인한다.
+ * 앱 테마의 브랜드 색은 E2E 대표 입력(#2563eb, #facc15)과 다르게 골랐다. 미리보기 변수가 밖으로 새는지 구별하려는 것이다(E2E-PRV-01).
+ */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.5rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.22 0.012 277);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.012 277);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.012 277);
+  --primary: oklch(0.457 0.215 277);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.935 0.012 277);
+  --secondary-foreground: oklch(0.3 0.012 277);
+  --muted: oklch(0.935 0.012 277);
+  --muted-foreground: oklch(0.52 0.012 277);
+  --accent: oklch(0.97 0.014 277);
+  --accent-foreground: oklch(0.3 0.129 277);
+  --destructive: oklch(0.54 0.2 25);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.875 0.012 277);
+  --input: oklch(0.875 0.012 277);
+  --ring: oklch(0.62 0.207 277);
+  --price-up: oklch(0.54 0.2 25);
+  --price-down: oklch(0.54 0.178 255);
+  --price-flat: oklch(0.54 0.012 277);
+  --status-success: oklch(0.935 0.044 150);
+  --status-success-foreground: oklch(0.38 0.105 150);
+  --status-warning: oklch(0.935 0.044 75);
+  --status-warning-foreground: oklch(0.38 0.08 75);
+  --status-danger: oklch(0.935 0.033 25);
+  --status-danger-foreground: oklch(0.38 0.15 25);
+  --status-info: oklch(0.935 0.031 255);
+  --status-info-foreground: oklch(0.38 0.125 255);
+  --status-neutral: oklch(0.935 0.012 277);
+  --status-neutral-foreground: oklch(0.46 0.012 277);
+}
+
+/*
+ * 앱 테마는 시스템 설정을 따른다(WEB-08). html에 dark 클래스를 붙이지 않고 미디어 쿼리로 :root 값만 바꾼다.
+ * dark 클래스는 다크 미리보기 래퍼 전용이다. html에 붙이면 라이트 미리보기도 .dark의 자손이 되어
+ * shadcn 컴포넌트의 dark: 변형이 라이트 미리보기에 걸린다(WEB-03 "앱 전체 테마와 무관"). 값은 .dark 블록과 같다(테스트).
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: oklch(0.22 0.012 277);
+    --foreground: oklch(0.97 0.012 277);
+    --card: oklch(0.3 0.012 277);
+    --card-foreground: oklch(0.97 0.012 277);
+    --popover: oklch(0.3 0.012 277);
+    --popover-foreground: oklch(0.97 0.012 277);
+    --primary: oklch(0.457 0.215 277);
+    --primary-foreground: oklch(1 0 0);
+    --secondary: oklch(0.38 0.012 277);
+    --secondary-foreground: oklch(0.97 0.012 277);
+    --muted: oklch(0.38 0.012 277);
+    --muted-foreground: oklch(0.755 0.012 277);
+    --accent: oklch(0.3 0.129 277);
+    --accent-foreground: oklch(0.97 0.014 277);
+    --destructive: oklch(0.64 0.2 25);
+    --destructive-foreground: oklch(0.22 0.012 277);
+    --border: oklch(0.38 0.012 277);
+    --input: oklch(0.38 0.012 277);
+    --ring: oklch(0.705 0.155 277);
+    --price-up: oklch(0.705 0.17 25);
+    --price-down: oklch(0.705 0.157 255);
+    --price-flat: oklch(0.705 0.012 277);
+    --status-success: oklch(0.3 0.082 150);
+    --status-success-foreground: oklch(0.935 0.044 150);
+    --status-warning: oklch(0.3 0.063 75);
+    --status-warning-foreground: oklch(0.935 0.044 75);
+    --status-danger: oklch(0.3 0.12 25);
+    --status-danger-foreground: oklch(0.935 0.033 25);
+    --status-info: oklch(0.3 0.099 255);
+    --status-info-foreground: oklch(0.935 0.031 255);
+    --status-neutral: oklch(0.38 0.012 277);
+    --status-neutral-foreground: oklch(0.875 0.012 277);
+  }
+}
+
+.dark {
+  --background: oklch(0.22 0.012 277);
+  --foreground: oklch(0.97 0.012 277);
+  --card: oklch(0.3 0.012 277);
+  --card-foreground: oklch(0.97 0.012 277);
+  --popover: oklch(0.3 0.012 277);
+  --popover-foreground: oklch(0.97 0.012 277);
+  --primary: oklch(0.457 0.215 277);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.38 0.012 277);
+  --secondary-foreground: oklch(0.97 0.012 277);
+  --muted: oklch(0.38 0.012 277);
+  --muted-foreground: oklch(0.755 0.012 277);
+  --accent: oklch(0.3 0.129 277);
+  --accent-foreground: oklch(0.97 0.014 277);
+  --destructive: oklch(0.64 0.2 25);
+  --destructive-foreground: oklch(0.22 0.012 277);
+  --border: oklch(0.38 0.012 277);
+  --input: oklch(0.38 0.012 277);
+  --ring: oklch(0.705 0.155 277);
+  --price-up: oklch(0.705 0.17 25);
+  --price-down: oklch(0.705 0.157 255);
+  --price-flat: oklch(0.705 0.012 277);
+  --status-success: oklch(0.3 0.082 150);
+  --status-success-foreground: oklch(0.935 0.044 150);
+  --status-warning: oklch(0.3 0.063 75);
+  --status-warning-foreground: oklch(0.935 0.044 75);
+  --status-danger: oklch(0.3 0.12 25);
+  --status-danger-foreground: oklch(0.935 0.033 25);
+  --status-info: oklch(0.3 0.099 255);
+  --status-info-foreground: oklch(0.935 0.031 255);
+  --status-neutral: oklch(0.38 0.012 277);
+  --status-neutral-foreground: oklch(0.875 0.012 277);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-price-up: var(--price-up);
+  --color-price-down: var(--price-down);
+  --color-price-flat: var(--price-flat);
+  --color-status-success: var(--status-success);
+  --color-status-success-foreground: var(--status-success-foreground);
+  --color-status-warning: var(--status-warning);
+  --color-status-warning-foreground: var(--status-warning-foreground);
+  --color-status-danger: var(--status-danger);
+  --color-status-danger-foreground: var(--status-danger-foreground);
+  --color-status-info: var(--status-info);
+  --color-status-info-foreground: var(--status-info-foreground);
+  --color-status-neutral: var(--status-neutral);
+  --color-status-neutral-foreground: var(--status-neutral-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  :root {
+    color-scheme: light;
+  }
+
+  .dark {
+    color-scheme: dark;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+    }
+  }
+}
+
+/* A-08: 사용자가 동작 줄이기를 켜면 전환·애니메이션을 끈다. shadcn 컴포넌트의 transition-* 도 포함한다 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0s !important;
+    transition-duration: 0s !important;
+  }
+}
