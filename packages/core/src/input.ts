@@ -23,7 +23,7 @@ export const RADIUS_VALUES = {
 /** INPUT-03 */
 const DEFAULT_DOMAIN: TDomain = 'general'
 /** INPUT-03 */
-const DEFAULT_PRICE_CONVENTION: TPriceConvention = 'kr'
+export const DEFAULT_PRICE_CONVENTION: TPriceConvention = 'kr'
 /** INPUT-04 */
 const DEFAULT_RADIUS: TRadius = 'md'
 

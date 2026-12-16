@@ -35,7 +35,7 @@ export const createPalette = (hue: number, chroma: number, options: ICreatePalet
   }
 }
 
-const createDomainPalette = (name: TDomainPaletteName): TPalette => createPalette(DOMAIN_PALETTE_HUES[name], DOMAIN_PALETTE_CHROMA)
+export const createDomainPalette = (name: TDomainPaletteName): TPalette => createPalette(DOMAIN_PALETTE_HUES[name], DOMAIN_PALETTE_CHROMA)
 
 export const createPalettes = (input: Readonly<INormalizedInput>): TPaletteSet => {
   const brandColor = hexToOklch(input.brandColor)
