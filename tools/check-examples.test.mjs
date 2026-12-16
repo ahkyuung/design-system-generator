@@ -98,6 +98,41 @@ test('after에 설치된 검사기가 원본과 다르면 측정하지 않고 1'
   assert.ok(!existsSync(join(root, RESULTS_DIR)))
 })
 
+test('after 폴더에 design-rules.json이 없으면 기본 설정으로 재지 않고 1, 결과 파일을 쓰지 않는다', () => {
+  const root = makeRoot()
+  writeScreen(root, BEFORE, '<div>x</div>')
+  writeScreen(root, AFTER, '<div>x</div>')
+  rmSync(join(root, AFTER.dir, 'design-rules.json'))
+  const result = run([], root)
+  assert.equal(result.code, 1, result.out)
+  assert.match(result.out, /design-rules\.json/)
+  assert.ok(!existsSync(join(root, RESULTS_DIR)))
+})
+
+test('검사기가 모듈 단계에서 실패해 출력 없이 1로 끝나면 위반으로 보지 않고 준비 오류 1, 결과 파일을 쓰지 않는다', () => {
+  const root = makeRoot()
+  writeScreen(root, BEFORE, '<div>x</div>')
+  writeScreen(root, AFTER, '<div>x</div>')
+  const broken = "throw new Error('모듈 단계 실패')\n"
+  writeFileSync(join(root, CHECKER_PATH), broken)
+  writeFileSync(join(root, AFTER.dir, INSTALLED_CHECKER_PATH), broken)
+  const result = run([], root)
+  assert.equal(result.code, 1, result.out)
+  assert.ok(!existsSync(join(root, RESULTS_DIR)))
+})
+
+test('--json 출력에 summary가 없으면 측정으로 보지 않고 1', () => {
+  const root = makeRoot()
+  writeScreen(root, BEFORE, '<div>x</div>')
+  writeScreen(root, AFTER, '<div>x</div>')
+  const fake = "console.log(process.argv.includes('--json') ? '{}' : 'ok')\nprocess.exitCode = 1\n"
+  writeFileSync(join(root, CHECKER_PATH), fake)
+  writeFileSync(join(root, AFTER.dir, INSTALLED_CHECKER_PATH), fake)
+  const result = run([], root)
+  assert.equal(result.code, 1, result.out)
+  assert.ok(!existsSync(join(root, RESULTS_DIR)))
+})
+
 test('before 설정 파일이나 폴더가 없으면 측정하지 않고 1, 모르는 옵션은 2', () => {
   const noConfig = makeRoot()
   rmSync(join(noConfig, BEFORE.config))

@@ -32,6 +32,7 @@
 | `package.json`, `yarn.lock`, `apps/web/package.json`, `apps/web/next.config.ts`, `apps/web/tsconfig.json` | 전체 E2E (의존성·빌드 설정) |
 
 `yarn test:e2e:scope`(`tools/e2e-scope.mjs`)가 이 표를 읽는다. 첫 칸의 `백틱` glob과 둘째 칸의 `백틱` 스펙 ID(패턴)만 쓰고, 둘째 칸에 백틱 ID 없이 "전체"가 있으면 모든 스펙을 고른다. 바뀐 스펙 파일(`e2e/**/*.spec.ts`)은 표와 관계없이 고른다. 문서·하네스 경로(`agents/`, `.claude/`, `tools/`, `*.md` 등)는 표에 없어도 경고하지 않는다.
+이름을 바꾼 파일은 옛 경로와 새 경로를 모두 표에 대 본다. 표에 없는 경로가 바뀌면 경고하고 전체 실행(`yarn e2e`)을 권한다. 그 상태에서 고른 스펙이 0개면 범위를 정하지 못한 것이므로 `--list`를 포함해 종료 코드 1로 끝난다(조용히 통과하지 않는다). 표의 ID를 `covers:`로 가진 스펙이 없으면(예: `API-02`) 그 ID를 알림으로 출력한다 — 그 ID는 §2의 단위·통합 테스트가 맡는다.
 
 ## 2. 스펙 ID → 테스트
 

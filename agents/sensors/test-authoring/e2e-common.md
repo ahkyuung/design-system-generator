@@ -84,7 +84,7 @@
 | `yarn test:e2e:scope` | 작업 단위 검증 | 바뀐 파일 → 관련 스펙 ID → `covers:`가 그 ID를 가진 스펙만 실행 |
 | `yarn e2e` | 사용자가 명시할 때, CI | 전체 |
 
-범위 실행의 연결 규칙: 바뀐 파일 경로 → `agents/sensors/coverage.md`의 "경로 → 스펙 ID" 표 → 스펙 헤더 `covers:`. 표에 없는 경로가 바뀌면 범위 실행은 경고를 내고 전체 실행을 권한다.
+범위 실행의 연결 규칙: 바뀐 파일 경로 → `agents/sensors/coverage.md`의 "경로 → 스펙 ID" 표 → 스펙 헤더 `covers:`. 표에 없는 경로가 바뀌면 범위 실행은 경고를 내고 전체 실행을 권한다. 그때 고른 스펙이 0개면 종료 코드 1로 끝난다([coverage.md](../coverage.md) §1).
 
 ## 9. burn-in
 

@@ -35,7 +35,7 @@ export interface IFocusIndicator {
   isVisible: boolean
 }
 
-/** shadcn 컴포넌트는 평소에도 그림자가 있어, 포커스 상태와 포커스를 뺀 상태의 계산된 스타일을 비교함 */
+/** shadcn 컴포넌트는 평소에도 그림자·outline이 있어 포커스를 잠시 뺀 상태의 계산된 스타일과 비교 */
 export const collectFocusIndicators = async (page: Page, limit: number): Promise<IFocusIndicator[]> => {
   const indicators: IFocusIndicator[] = []
   const seen = new Set<string>()
@@ -48,17 +48,25 @@ export const collectFocusIndicators = async (page: Page, limit: number): Promise
       for (let node: Element | null = element; node; node = node.parentElement) {
         path.unshift(`${node.tagName}:${node.parentElement ? Array.prototype.indexOf.call(node.parentElement.children, node) : 0}`)
       }
-      const focusedStyle = getComputedStyle(element)
-      const focusedOutline = focusedStyle.outlineStyle !== 'none' && focusedStyle.outlineWidth !== '0px'
-      const focusedShadow = focusedStyle.boxShadow
+      const readIndicator = () => {
+        const style = getComputedStyle(element)
+        const hasOutline = style.outlineStyle !== 'none' && style.outlineWidth !== '0px'
+        return {
+          outline: hasOutline ? `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor} ${style.outlineOffset}` : 'none',
+          shadow: style.boxShadow,
+        }
+      }
+      const focusedIndicator = readIndicator()
       element.blur()
-      const restingShadow = getComputedStyle(element).boxShadow
+      const restingIndicator = readIndicator()
       element.focus({ focusVisible: true } as FocusOptions)
       const label = (element.getAttribute('aria-label') ?? element.textContent ?? '').trim().slice(0, 40)
       return {
         key: path.join('>'),
         element: `${element.tagName.toLowerCase()}[role=${element.getAttribute('role') ?? ''}] ${label}`,
-        isVisible: focusedOutline || focusedShadow !== restingShadow,
+        isVisible:
+          (focusedIndicator.outline !== 'none' && focusedIndicator.outline !== restingIndicator.outline) ||
+          focusedIndicator.shadow !== restingIndicator.shadow,
       }
     })
     if (focused === null || seen.has(focused.key)) break

@@ -3,7 +3,7 @@
 결과물 파일 탭, 코드 복사, 설치 명령 복사, 직접 복사 설치 안내. 시나리오 목록은 [outputs.md](../../guides/domain/outputs.md)·[web.md](../../guides/domain/web.md)의 "E2E 시나리오" 절(`E2E-EXP-*`).
 
 ## 데이터 준비
-- `createDesignSystem` 픽스처, 대표 입력 두 개.
+- `createDesignSystem` 픽스처, `e2e/_support/inputs.ts`의 `FINANCE_KR_INPUT`(`#2563eb` 금융 한국)과 `GENERAL_INPUT`(`#2563eb` 일반, 컴포넌트 두 파일과 `class-variance-authority` 안내가 없는 경우). 테스트 안에서 입력을 즉석으로 만들지 않는다.
 - 이 폴더의 모든 스펙은 클립보드 권한을 준다(`test.use({ permissions: ['clipboard-read', 'clipboard-write'] })`, `e2e-data.md` §5).
 
 ## 셀렉터

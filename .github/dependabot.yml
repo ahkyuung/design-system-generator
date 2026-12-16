@@ -1,0 +1,7 @@
+# 액션을 커밋 SHA로 고정했으므로 새 버전은 이 설정이 여는 PR로 올린다(원격이 생긴 뒤부터 동작)
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

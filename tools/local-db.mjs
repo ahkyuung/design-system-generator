@@ -7,10 +7,10 @@ import { fileURLToPath } from 'node:url'
 const HELP = `사용법: node tools/local-db.mjs <start|stop|status>
   start   데이터 폴더가 없으면 initdb, 포트 54329(localhost만)로 띄우고 dsg_dev DB를 만든다
   stop    내린다
-  status  떠 있는지 출력한다
+  status  떠 있는지 출력한다 (떠 있으면 0, 멈춤이면 3)
 바이너리 찾는 순서: PG_BIN 환경변수 → PATH → /opt/homebrew/opt/postgresql@17/bin
 데이터 폴더: .harness/pg/data (gitignore)
-종료 코드: 0 성공, 1 실패, 2 사용법 오류`
+종료 코드: 0 성공, 1 실패, 2 사용법 오류, 3 status에서 멈춤`
 
 /** 개발 서버·다른 Postgres와 겹치지 않게 고른 포트 */
 export const LOCAL_DB_PORT = 54329
@@ -19,6 +19,8 @@ export const LOCAL_DB_USER = 'postgres'
 const LOCAL_DB_PASSWORD = 'postgres'
 export const DEV_DB_NAME = 'dsg_dev'
 export const HOMEBREW_PG_BIN = '/opt/homebrew/opt/postgresql@17/bin'
+/** pg_ctl status·LSB의 "실행 중이 아님" 코드 */
+export const EXIT_STOPPED = 3
 const DATA_DIR = '.harness/pg/data'
 const LOG_FILE = '.harness/pg/postgres.log'
 const REQUIRED_BINARIES = ['initdb', 'pg_ctl', 'psql', 'createdb']
@@ -91,41 +93,53 @@ function start(bin, root) {
   }
   const isCreated = ensureDevDatabase(bin)
   console.log(`로컬 Postgres 실행 중: localhost:${LOCAL_DB_PORT}${isCreated ? ` (${DEV_DB_NAME} 생성)` : ''}`)
+  return 0
 }
 
 function stop(bin, root) {
   const dataDir = join(root, DATA_DIR)
-  if (!isRunning(bin, dataDir)) return console.log('로컬 Postgres가 떠 있지 않습니다')
+  if (!isRunning(bin, dataDir)) {
+    console.log('로컬 Postgres가 떠 있지 않습니다')
+    return 0
+  }
   const result = run(bin, 'pg_ctl', ['stop', '-D', dataDir, '-m', 'fast', '-w'])
   if (result.status !== 0) throw new Error(`pg_ctl stop 실패\n${result.stderr}`)
   console.log('로컬 Postgres를 내렸습니다')
+  return 0
 }
 
 function status(bin, root) {
-  const dataDir = join(root, DATA_DIR)
-  console.log(isRunning(bin, dataDir) ? `실행 중: localhost:${LOCAL_DB_PORT}` : '멈춤')
+  if (!isRunning(bin, join(root, DATA_DIR))) {
+    console.log('멈춤')
+    return EXIT_STOPPED
+  }
+  console.log(`실행 중: localhost:${LOCAL_DB_PORT}`)
+  return 0
 }
 
 const COMMANDS = { start, stop, status }
 
-function main(argv) {
-  if (argv.includes('--help') || argv.includes('-h')) return console.log(HELP)
+export function main(argv, { root = REPO_ROOT, env = process.env } = {}) {
+  if (argv.includes('--help') || argv.includes('-h')) {
+    console.log(HELP)
+    return 0
+  }
   const [command, ...rest] = argv
   if (!command || !(command in COMMANDS) || rest.length > 0) {
     console.error(`${command ? `알 수 없는 명령: ${argv.join(' ')}` : '명령이 없습니다'}\n${HELP}`)
-    process.exit(2)
+    return 2
   }
-  const bin = findPgBin()
+  const bin = findPgBin({ env })
   if (!bin) {
     console.error(`Postgres 바이너리(${REQUIRED_BINARIES.join(', ')})를 찾지 못했습니다. PG_BIN 환경변수로 폴더를 알려 주거나 PATH에 추가하세요.`)
-    process.exit(1)
+    return 1
   }
   try {
-    COMMANDS[command](bin, REPO_ROOT)
+    return COMMANDS[command](bin, root)
   } catch (error) {
     console.error(error instanceof Error ? error.message : String(error))
-    process.exit(1)
+    return 1
   }
 }
 
-if (import.meta.main) main(process.argv.slice(2))
+if (import.meta.main) process.exitCode = main(process.argv.slice(2))

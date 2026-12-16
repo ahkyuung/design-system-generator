@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 export const JEV_KEY_NAME = 'JEV_API_KEY'
+export const SEND_PROMPT_NAME = 'JEV_SEND_PROMPT'
 
 export type TKeySource = 'env' | 'env-file' | 'none'
 
@@ -37,3 +38,5 @@ export const findJevKey = (root: string, env: NodeJS.ProcessEnv = process.env): 
   } catch {}
   return { source: 'none' }
 }
+
+export const isPromptSendingEnabled = (env: NodeJS.ProcessEnv = process.env): boolean => env[SEND_PROMPT_NAME] === '1'

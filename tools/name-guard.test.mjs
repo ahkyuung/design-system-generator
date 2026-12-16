@@ -53,3 +53,32 @@ test('run: 목록 없으면 경고 후 0, 있으면 단어를 출력하지 않�
     if (saved !== undefined) process.env.FORBIDDEN_TERMS = saved
   }
 })
+
+test('run: CI에서는 금지어가 든 경로를 내용 일치 줄에서도 숨긴다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'ng-'))
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  mkdirSync(join(root, `${SECRET}-dir`))
+  writeFileSync(join(root, `${SECRET}-dir/inner.txt`), `x ${SECRET}\n`)
+  mkdirSync(join(root, '.harness'))
+  writeFileSync(join(root, '.harness/forbidden-terms.local'), `${SECRET}\n`)
+  const saved = process.env.CI
+  process.env.CI = 'true'
+  try {
+    const r = run([], root)
+    assert.equal(r.code, 1)
+    assert.ok(!r.out.toLowerCase().includes(SECRET), r.out)
+    assert.match(r.out, /\(경로 숨김\):1: \[term hidden #1\]/)
+  } finally {
+    if (saved === undefined) delete process.env.CI
+    else process.env.CI = saved
+  }
+})
+
+test('parseTerms·scanText: NFC 목록과 NFD 본문(또는 반대)도 같은 단어로 본다', () => {
+  const nfc = '가나다'.normalize('NFC')
+  const nfd = nfc.normalize('NFD')
+  assert.notEqual(nfc, nfd)
+  assert.deepEqual(scanText(`a ${nfd} b`, parseTerms(nfc)), [{ line: 1, rule: 1 }])
+  assert.deepEqual(scanText(`a ${nfc} b`, parseTerms(nfd)), [{ line: 1, rule: 1 }])
+  assert.deepEqual(scanText(`a ${nfd} b`, parseTerms(`re:${nfc}`)), [{ line: 1, rule: 1 }])
+})

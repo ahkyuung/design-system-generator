@@ -60,13 +60,13 @@ export async function expectedAfterFiles(root) {
   const beforeDir = join(root, BEFORE_DIR)
   const expected = new Map()
   for (const path of listFiles(beforeDir)) {
-    const content = readFileSync(join(beforeDir, path), 'utf8')
-    expected.set(path, path === GLOBALS_PATH ? toAfterGlobalsCss(content) : content)
+    const content = readFileSync(join(beforeDir, path))
+    expected.set(path, path === GLOBALS_PATH ? Buffer.from(toAfterGlobalsCss(content.toString('utf8'))) : content)
   }
   if (!expected.has(GLOBALS_PATH)) throw new Error(`${BEFORE_DIR}/${GLOBALS_PATH}가 없습니다`)
   for (const file of await generateDemoFiles()) {
     if (expected.has(file.path)) throw new Error(`생성 결과물 ${file.path}가 before 골격 파일과 겹칩니다`)
-    expected.set(file.path, file.content)
+    expected.set(file.path, Buffer.from(file.content))
   }
   return expected
 }
@@ -81,7 +81,7 @@ export async function run(argv, root = REPO_ROOT) {
   const extra = actualPaths.filter(path => !expected.has(path))
   const differing = [...expected].filter(([path, content]) => {
     const full = join(afterDir, path)
-    return !existsSync(full) || readFileSync(full, 'utf8') !== content
+    return !existsSync(full) || !readFileSync(full).equals(content)
   })
 
   if (argv.includes('--check')) {

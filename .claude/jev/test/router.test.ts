@@ -46,7 +46,10 @@ describe('router', () => {
   it('jev 모드: 1~3줄 판정 + 권고 문구, 키 값은 로그에 없다', async () => {
     const root = makeTempRoot()
     const { fetchImpl } = createFakeFetch(() => loadFixture('jev-ok.json'))
-    const output = await handleUserPrompt({ prompt: PROMPT, session_id: 's1' }, { root, env: { JEV_API_KEY: 'secret-value-123' }, fetchImpl })
+    const output = await handleUserPrompt(
+      { prompt: PROMPT, session_id: 's1' },
+      { root, env: { JEV_API_KEY: 'secret-value-123', JEV_SEND_PROMPT: '1' }, fetchImpl }
+    )
     const lines = getContext(output).split('\n')
     assert.ok(lines.length >= 1 && lines.length <= 3)
     assert.match(lines[0] ?? '', /feature · 복잡도 complex · 권장 opus\/high \(신뢰도 0\.78\)/)
@@ -60,7 +63,16 @@ describe('router', () => {
 
   it('jev가 실패하면 claude 모드 기준표로 내려간다', async () => {
     const root = makeTempRoot()
+    const output = await handleUserPrompt({ prompt: PROMPT }, { root, env: { JEV_API_KEY: 'k', JEV_SEND_PROMPT: '1' }, fetchImpl: NO_NETWORK })
+    assert.equal(getContext(output), buildRubricText())
+  })
+
+  it('키만 있고 JEV_SEND_PROMPT=1이 없으면 외부로 보내지 않고 기준표를 주입한다', async () => {
+    const root = makeTempRoot()
     const output = await handleUserPrompt({ prompt: PROMPT }, { root, env: { JEV_API_KEY: 'k' }, fetchImpl: NO_NETWORK })
     assert.equal(getContext(output), buildRubricText())
+    const log = JSON.parse(readFileSync(join(root, '.harness/logs/router.jsonl'), 'utf8').trim())
+    assert.equal(log.fallbackReason, 'not-opted-in')
+    assert.equal(log.hasKey, true)
   })
 })

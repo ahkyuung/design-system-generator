@@ -1,7 +1,11 @@
 # 단위·통합 테스트 (UNIT)
 
-Vitest + Testing Library로 쓰는 테스트의 규칙. E2E는 [test-authoring/README.md](../../sensors/test-authoring/README.md)와 [e2e-common.md](../../sensors/test-authoring/e2e-common.md)가 정하고, 단위·E2E의 경계도 그 README의 "단위 테스트와의 경계"를 따른다. 여기서 다시 쓰지 않는다.
+Vitest로 쓰는 단위·통합 테스트의 규칙. E2E는 [test-authoring/README.md](../../sensors/test-authoring/README.md)와 [e2e-common.md](../../sensors/test-authoring/e2e-common.md)가 정하고, 단위·E2E의 경계도 그 README의 "단위 테스트와의 경계"를 따른다. 여기서 다시 쓰지 않는다.
 무엇을 테스트할지는 각 도메인 문서의 "테스트 기준" 절이 정한다.
+
+> **아직 도입하지 않음**: Testing Library(`@testing-library/react`, `user-event`), DOM 환경(jsdom 등), `src/test/`의 `createQueryWrapper`는 없다. 지금 Vitest 환경은 `node`이고(`apps/web/vitest.config.ts`), 단위 테스트는 순수 로직(`*.util.ts`, 요청 함수, 서버 코드)만 다룬다. 컴포넌트·훅의 화면 동작은 E2E가 증명한다([coverage.md](../../sensors/coverage.md) §2 `WEB-*`).
+> 그래서 UNIT-04(컴포넌트 찾기·`userEvent`)와 UNIT-09(`renderHook`·`createQueryWrapper`), UNIT-08의 Zustand·React Query 문장은 도입했을 때의 규칙이다.
+> 도입 조건: E2E로 재현하기 어렵거나 너무 느린 컴포넌트·훅 동작(예: 많은 경우의 수를 가진 상호작용)이 생겼을 때. 도입은 [dependencies.md](../../sensors/environment/dependencies.md) 게이트를 거치고, 그때 `createQueryWrapper`는 React Query가 있을 때만 만든다.
 
 ## UNIT-01. 종류와 위치
 

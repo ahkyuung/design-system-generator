@@ -137,13 +137,15 @@ v0.1은 아래가 모두 참일 때 끝난다.
 
 ---
 
-## 확인 필요 (작성자 결정 대기)
+## 확인 필요 (제안 값으로 구현됨 — 사용자 확인 대기)
 
-계획서에 없어 이 스펙에서 제안한 값들이다. 구현 전에 확인하고, 바꾸면 해당 파일을 고친다.
+계획서에 없어 이 스펙에서 제안한 값들이다. 모두 제안 값 그대로 구현돼 있지만 사용자가 아직 명시적으로 확인하지 않았다. 확인되면 이 절에서 지우고, 값을 바꾸면 스펙 파일과 아래 구현 위치를 같은 커밋에서 고친다.
 
-- `PAL-02` 밝기 표와 `PAL-03` 채도 계수 표의 구체 숫자
-- `SEM-01` 의미 토큰의 팔레트 단계 매핑
-- `SEM-02` 도메인 팔레트의 고정 색상각(hue)
-- `CHK-03` 규칙 `DS006`, `DS007`의 내용 (계획서에는 번호만 있음)
-- `API-03` ID 길이(16자)와 생성기 버전을 ID에 넣는 방식
-- `DEMO-01` 데모 프롬프트 문구
+| 항목 | 구현 위치 |
+|---|---|
+| `PAL-02` 밝기 표와 `PAL-03` 채도 계수 표의 구체 숫자 | `packages/core/src/palette.constant.ts` |
+| `SEM-01` 의미 토큰의 팔레트 단계 매핑 | `packages/core/src/tokens.constant.ts` |
+| `SEM-02` 도메인 팔레트의 고정 색상각(hue) | `packages/core/src/palette.constant.ts`, `packages/core/src/tokens.constant.ts` |
+| `CHK-03` 규칙 `DS006`, `DS007`의 내용 (계획서에는 번호만 있음) | `packages/checker/src/check-design-rules.mjs` (기본 등급 `DS006` warn, `DS007` error) |
+| `API-02` ID 길이(16자)와 생성기 주 버전을 ID에 넣는 방식 | `packages/core/src/designSystemId.ts` |
+| `DEMO-01` 데모 프롬프트 문구 | `examples/prompt.md` (`tools/examples-prompt.test.mjs`가 demo.md 인용문과 같은지 확인) |

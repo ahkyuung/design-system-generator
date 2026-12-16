@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, renameSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
-import { globToRegExp, matchesIdPattern, parseCoverageTable, readCovers, selectSpecs } from './e2e-scope.mjs'
+import { globToRegExp, listChangedFiles, matchesIdPattern, parseCoverageTable, readCovers, run, selectSpecs } from './e2e-scope.mjs'
 
 const COVERAGE = `# 커버리지 지도
 
@@ -67,4 +71,65 @@ test('selectSpecs: "전체" 행 경로가 바뀌면 모든 스펙', () => {
   const result = selectSpecs({ changedFiles: ['e2e/_support/fixtures.ts'], rows, specs: SPECS })
   assert.equal(result.all, true)
   assert.equal(result.specs.length, SPECS.length)
+})
+
+test('selectSpecs: 표의 ID를 covers로 가진 스펙이 없으면 idsWithoutSpecs로 알린다', () => {
+  const rows = [...parseCoverageTable(COVERAGE), { globs: ['packages/core/src/designSystemId.ts'], ids: ['API-02'], all: false }]
+  const result = selectSpecs({ changedFiles: ['packages/core/src/designSystemId.ts'], rows, specs: SPECS })
+  assert.deepEqual(result.specs, [])
+  assert.deepEqual(result.idsWithoutSpecs, ['API-02'])
+})
+
+function makeRepo(files) {
+  const root = mkdtempSync(join(tmpdir(), 'scope-'))
+  const sh = (...args) => execFileSync('git', args, { cwd: root, stdio: 'pipe' })
+  sh('init', '-q', '-b', 'main')
+  sh('config', 'user.email', 'test@example.com')
+  sh('config', 'user.name', 'test')
+  for (const [path, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true })
+    writeFileSync(join(root, path), body)
+  }
+  sh('add', '-A')
+  sh('commit', '-q', '-m', 'init')
+  sh('checkout', '-q', '-b', 'work')
+  return { root, sh }
+}
+
+const REPO_FILES = {
+  'agents/sensors/coverage.md': COVERAGE,
+  'packages/core/src/input.ts': 'export const a = 1\n',
+  'e2e/generator/validate-input.spec.ts': '// covers: E2E-GEN-01, INPUT-01\n',
+}
+
+test('listChangedFiles: 이름을 바꾼 파일은 옛 경로도 바뀐 파일로 본다', () => {
+  const { root, sh } = makeRepo(REPO_FILES)
+  renameSync(join(root, 'packages/core/src/input.ts'), join(root, 'packages/core/src/renamed.ts'))
+  sh('add', '-A')
+  sh('commit', '-q', '-m', 'rename')
+  const files = listChangedFiles(root, 'main')
+  assert.ok(files.includes('packages/core/src/input.ts'), files.join(','))
+  assert.ok(files.includes('packages/core/src/renamed.ts'), files.join(','))
+})
+
+test('listChangedFiles: 한글 경로를 따옴표 없이 그대로 돌려준다', () => {
+  const { root } = makeRepo(REPO_FILES)
+  writeFileSync(join(root, '한글.ts'), 'x\n')
+  assert.deepEqual(listChangedFiles(root, 'main'), ['한글.ts'])
+})
+
+test('run --list: 고른 스펙이 0개인데 표에 없는 경로가 바뀌었으면 1로 끝나고 전체 실행을 권한다', () => {
+  const { root } = makeRepo(REPO_FILES)
+  mkdirSync(join(root, 'apps/web/src'), { recursive: true })
+  writeFileSync(join(root, 'apps/web/src/unknown.ts'), 'x\n')
+  const result = run(['--list'], root)
+  assert.equal(result.code, 1, result.out)
+  assert.match(result.out, /apps\/web\/src\/unknown\.ts/)
+  assert.match(result.out, /yarn e2e/)
+})
+
+test('run --list: 바뀐 경로가 모두 문서·하네스면 0', () => {
+  const { root } = makeRepo(REPO_FILES)
+  writeFileSync(join(root, 'agents/x.md'), 'x\n')
+  assert.equal(run(['--list'], root).code, 0)
 })

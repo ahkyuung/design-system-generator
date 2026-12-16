@@ -299,7 +299,7 @@ shadcn CLI는 우회 헤더를 붙일 수 없으므로 Preview 보호가 켜져 
 - Drizzle: [Drizzle with Supabase](https://orm.drizzle.team/docs/connect-supabase), [drizzle-kit migrate](https://orm.drizzle.team/docs/drizzle-kit-migrate)
 
 확인 못 함 (실제 계정·배포 없이 문서만 읽었다):
-- Root Directory가 `apps/web`일 때 Vercel이 Node 버전을 어느 `package.json`의 `engines`에서 읽는지. `apps/web`이면 `24.x`, 저장소 루트(`>=24`)라면 문서 표대로 최신 26.x가 될 수 있다. 빌드 로그로 확인한다(§4-5).
+- Root Directory가 `apps/web`일 때 Vercel이 Node 버전을 어느 `package.json`의 `engines`에서 읽는지. `apps/web`이면 `24.x`, 저장소 루트(`>=24.2`)라면 문서 표대로 최신 26.x가 될 수 있다. 빌드 로그로 확인한다(§4-5).
 - Corepack 없이 커밋된 `yarnPath`만으로 Yarn 4가 선택되는지(§4-2의 2).
 - Supabase 인증서가 Node 기본 신뢰 저장소로 검증되는지(§2-3). 안 되면 `DATABASE_CA_CERT`를 쓴다.
 - 연결 풀 값(`max` 3, 연결 대기 5초, 유휴 5초, [data.md](../agents/sensors/environment/data.md) §3)이 Supabase 공유 풀러·Vercel 함수 동시 실행에서 적절한지. 로컬 DB로만 확인했다.

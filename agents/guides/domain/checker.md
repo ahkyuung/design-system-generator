@@ -151,4 +151,4 @@ src/app/withdraw/page.tsx:57:9   warn   DS004  p-[13px] — 임의 값 대신 �
 
 ## E2E 시나리오
 
-없음. 검사 스크립트는 화면이 없는 CLI다. fixture 기반 단위 테스트와 실행 결과 첨부로 검증한다. 생성기 화면이 규칙을 지키는지(`WEB-07`)는 CI에서 스크립트를 직접 실행해 확인한다.
+없음. 검사 스크립트는 화면이 없는 CLI다. fixture 기반 단위 테스트와 실행 결과 첨부로 검증한다. 생성기 화면이 규칙을 지키는지(`WEB-07`)는 `yarn test`가 도는 `apps/web/src/test/designRules.test.ts`가 checker 원본을 자식 프로세스로 `apps/web`에 실행해 확인한다(로컬 검증 ①과 CI `harness-check` 작업의 `yarn test` 단계).

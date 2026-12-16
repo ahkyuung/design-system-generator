@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
-import { judge } from '../src/judge/index.ts'
+import { getJudgeMode, judge } from '../src/judge/index.ts'
 import { callJev, judgeWithJev, parseJevResponse } from '../src/judge/jev.ts'
 import { createFakeFetch, loadFixture, makeTempRoot, NO_NETWORK } from './helpers.ts'
 
@@ -61,6 +61,17 @@ describe('jev 호출', () => {
     assert.deepEqual(await judgeWithJev('p', 'k', { fetchImpl: lowConfidence }), { failure: 'low-confidence' })
   })
 
+  it('callJev: 보내기 전에 비밀 값을 가리고, 가린 뒤 앞 4000자만 보낸다', async () => {
+    const { fetchImpl, calls } = createFakeFetch(() => loadFixture('jev-ok.json'))
+    const prompt = `${'가'.repeat(10)} postgres://u:fakepass@db.example.com/x JEV_API_KEY=fakekeyvalue ${'나'.repeat(5000)}`
+    await callJev(prompt, 'test-key', { fetchImpl })
+    const state = JSON.parse(calls[0]?.body ?? '{}').state as string
+    assert.ok(!state.includes('fakepass'))
+    assert.ok(!state.includes('fakekeyvalue'))
+    assert.match(state, /\[가림:접속정보\]/)
+    assert.equal(state.length, 4000)
+  })
+
   it('시간 초과는 실패로 돌려준다', async () => {
     const slowFetch = (_input: string | URL | Request, init?: RequestInit): Promise<Response> =>
       new Promise((_resolve, reject) => init?.signal?.addEventListener('abort', () => reject(new Error('aborted'))))
@@ -75,15 +86,24 @@ describe('judge: 모드 선택', () => {
     assert.ok(result.mode === 'claude' && result.fallbackReason === 'no-key' && !result.hasKey)
   })
 
-  it('키가 있고 jev가 답하면 jev 모드', async () => {
+  it('키가 있어도 JEV_SEND_PROMPT=1이 아니면 프롬프트를 보내지 않고 claude 모드', async () => {
+    for (const env of [{ JEV_API_KEY: 'k' }, { JEV_API_KEY: 'k', JEV_SEND_PROMPT: '0' }, { JEV_API_KEY: 'k', JEV_SEND_PROMPT: 'true' }]) {
+      const result = await judge('버튼 컴포넌트 추가', { root: makeTempRoot(), env, fetchImpl: NO_NETWORK })
+      assert.ok(result.mode === 'claude' && result.hasKey && result.fallbackReason === 'not-opted-in', JSON.stringify(env))
+    }
+    assert.equal(getJudgeMode(makeTempRoot(), { JEV_API_KEY: 'k' }), 'claude')
+    assert.equal(getJudgeMode(makeTempRoot(), { JEV_API_KEY: 'k', JEV_SEND_PROMPT: '1' }), 'jev')
+  })
+
+  it('키가 있고 JEV_SEND_PROMPT=1이고 jev가 답하면 jev 모드', async () => {
     const { fetchImpl } = createFakeFetch(() => loadFixture('jev-ok.json'))
-    const result = await judge('버튼 컴포넌트 추가', { root: makeTempRoot(), env: { JEV_API_KEY: 'k' }, fetchImpl })
+    const result = await judge('버튼 컴포넌트 추가', { root: makeTempRoot(), env: { JEV_API_KEY: 'k', JEV_SEND_PROMPT: '1' }, fetchImpl })
     assert.equal(result.mode, 'jev')
   })
 
   it('키가 있어도 형식 오류면 claude 모드로 내려간다', async () => {
     const { fetchImpl } = createFakeFetch(() => loadFixture('jev-malformed.json'))
-    const result = await judge('버튼 컴포넌트 추가', { root: makeTempRoot(), env: { JEV_API_KEY: 'k' }, fetchImpl })
+    const result = await judge('버튼 컴포넌트 추가', { root: makeTempRoot(), env: { JEV_API_KEY: 'k', JEV_SEND_PROMPT: '1' }, fetchImpl })
     assert.ok(result.mode === 'claude' && result.hasKey && result.fallbackReason === 'malformed')
   })
 })

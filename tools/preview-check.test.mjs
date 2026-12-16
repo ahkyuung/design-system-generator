@@ -7,6 +7,12 @@ import { BYPASS_ENV, BYPASS_HEADER, createGetter, parseArgs, runChecks, summariz
 
 const ID = '0123456789abcdef'
 const FAKE_SECRET = 'fake-bypass-value-for-test'
+// 웹 앱 Next 설정의 SECURITY_HEADERS와 같은 값
+const SECURITY_HEADERS = {
+  'x-content-type-options': 'nosniff',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'content-security-policy': "frame-ancestors 'none'",
+}
 
 async function startFakeApp({ override } = {}) {
   const requests = []
@@ -20,7 +26,7 @@ async function startFakeApp({ override } = {}) {
     const custom = override?.(req.url, { json, res, base })
     if (custom) return
     if (req.url === '/' || req.url === `/design-systems/${ID}`) {
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', ...SECURITY_HEADERS })
       return res.end('<!doctype html><title>dsg</title>')
     }
     if (req.url === `/api/design-systems/${ID}`) {
@@ -87,13 +93,14 @@ test('runChecks: 정상 앱이면 모두 통과하고, 서버가 받은 요청�
 })
 
 test('runChecks: CORS 헤더 누락, 404 대신 200, 리다이렉트, 401을 실패로 잡는다', async () => {
+  const elsewhere = await startFakeApp()
   const app = await startFakeApp({
     override: (url, { json, res }) => {
       if (url === `/registry/${ID}/theme.json`)
         return json(200, { name: 'x', type: 'registry:theme', files: [] }, { 'access-control-allow-origin': '' }) ?? true
       if (url === '/api/design-systems/0000000000000000') return json(200, {}) ?? true
       if (url === `/design-systems/${ID}`) {
-        res.writeHead(307, { location: 'https://vercel.com/login' })
+        res.writeHead(307, { location: `${elsewhere.baseUrl}/login` })
         res.end()
         return true
       }
@@ -111,14 +118,58 @@ test('runChecks: CORS 헤더 누락, 404 대신 200, 리다이렉트, 401을 실
     const failed = Object.fromEntries(results.filter(result => !result.ok).map(result => [result.name, result.detail]))
 
     assert.match(failed['생성기 화면 GET /'], /401 \(Vercel Deployment Protection/)
-    assert.match(failed[`공유 화면 GET /design-systems/${ID}`], /307 → https:\/\/vercel\.com\/login/)
+    assert.match(failed[`공유 화면 GET /design-systems/${ID}`], new RegExp(`307 → ${elsewhere.baseUrl}/login`))
     assert.match(failed[`레지스트리 항목 theme GET ${app.baseUrl}/registry/${ID}/theme.json`], /Access-Control-Allow-Origin/)
     assert.match(failed['없는 ID GET /api/design-systems/0000000000000000'], /404 기대/)
     assert.equal(summarize(results).code, 1)
-    // 리다이렉트를 따라가지 않음
+    assert.deepEqual(elsewhere.requests, [], '리다이렉트를 따라가지 않는다')
     assert.deepEqual([...new Set(app.requests.map(request => request.method))], ['GET'])
   } finally {
     await app.close()
+    await elsewhere.close()
+  }
+})
+
+test('runChecks: 화면 응답에 보안 헤더 3종이 없거나 값이 다르면 실패', async () => {
+  const app = await startFakeApp({
+    override: (url, { res }) => {
+      if (url === '/') {
+        res.writeHead(200, { 'content-type': 'text/html', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'self'" })
+        res.end('<!doctype html>')
+        return true
+      }
+      return false
+    },
+  })
+  try {
+    const get = createGetter({ fetchImpl: fetch, baseUrl: app.baseUrl })
+    const { results } = await runChecks({ get, baseUrl: app.baseUrl, id: ID })
+    const failed = Object.fromEntries(results.filter(result => !result.ok).map(result => [result.name, result.detail]))
+    assert.deepEqual(Object.keys(failed), ['생성기 화면 GET /'])
+    assert.match(failed['생성기 화면 GET /'], /X-Content-Type-Options/)
+    assert.match(failed['생성기 화면 GET /'], /Referrer-Policy/)
+    assert.match(failed['생성기 화면 GET /'], /frame-ancestors/)
+  } finally {
+    await app.close()
+  }
+})
+
+test('createGetter: 응답이 오지 않으면 제한 시간 뒤 요청 실패로 기록한다', async () => {
+  const sockets = new Set()
+  const server = createServer(() => {})
+  server.on('connection', socket => sockets.add(socket))
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
+  const baseUrl = `http://127.0.0.1:${server.address().port}`
+  try {
+    const get = createGetter({ fetchImpl: fetch, baseUrl, timeoutMs: 50 })
+    const startedAt = Date.now()
+    const { results } = await runChecks({ get, baseUrl, id: ID })
+    assert.ok(Date.now() - startedAt < 5_000)
+    assert.match(results[0].detail, /요청 실패/)
+    assert.equal(summarize(results).code, 1)
+  } finally {
+    for (const socket of sockets) socket.destroy()
+    await new Promise(resolve => server.close(resolve))
   }
 })
 

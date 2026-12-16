@@ -116,7 +116,7 @@ interface IErrorResponse {
 ## API-09. 요청 제한
 
 - 요청 본문 최대 2KB(2048바이트). 넘으면 `413`(`PAYLOAD_TOO_LARGE`). JSON 파싱 전에 검사한다: `Content-Length`가 넘으면 본문을 읽지 않고, 헤더가 없어도 읽은 바이트가 넘는 순간 멈춘다.
-- v0.1은 인증과 요청 수 제한이 없다. 코드로 제한하지 않고, Production 공개 전에 Vercel Firewall에 `POST /api/design-systems` 요청 수 제한 규칙을 건다(`docs/deploy.md` §4 확인 항목). README "한계"에 적는다.
+- v0.1은 인증과 요청 수 제한이 없다. 코드로 제한하지 않고, Production 공개 전에 Vercel Firewall에 `POST /api/design-systems` 요청 수 제한 규칙을 건다(`docs/deploy.md` §4 확인 항목). [README "한계"](../../../README.md#한계)에 적는다.
 
 ## API-10. 보안 헤더
 

@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 import type { TManager } from '../src/dependency-gate.ts'
 import { AUDIT_FAILED, DENY_REASON, evaluateCommand, handleBashTool, parseInstallCommands, parsePackageSpec } from '../src/dependency-gate.ts'
@@ -138,5 +141,78 @@ describe('dependency-gate: 검사와 결정', () => {
   it('훅 출력 형식: permissionDecision + reason', async () => {
     const output = await handleBashTool({ tool_name: 'Bash', tool_input: { command: 'npm i lodash' } }, makeTempRoot(), { fetchImpl: NO_NETWORK })
     assert.deepEqual(Object.keys((output?.hookSpecificOutput ?? {}) as object), ['hookEventName', 'permissionDecision', 'permissionDecisionReason'])
+  })
+})
+
+const BYPASS_COMMANDS: [string, 'ask' | 'deny'][] = [
+  ['yarn --cwd apps/web add x', 'ask'],
+  ['yarn -T add x', 'ask'],
+  ['yarn workspaces foreach -A add x', 'ask'],
+  ['(yarn add x)', 'ask'],
+  ['{ yarn add x; }', 'ask'],
+  ['bash -c "yarn add x"', 'ask'],
+  ["sh -c 'yarn add x'", 'ask'],
+  ['bash -lc "cd apps/web && yarn add x"', 'ask'],
+  ['echo $(yarn add x)', 'ask'],
+  ['echo "$(yarn add x)"', 'ask'],
+  ['echo `yarn add x`', 'ask'],
+  [`echo "it's $(yarn add x)"`, 'ask'],
+  ['eval "yarn add x"', 'ask'],
+  ['corepack yarn add x', 'ask'],
+  ['yarnpkg add x', 'ask'],
+  ['node .yarn/releases/yarn-4.12.0.cjs add x', 'ask'],
+  ['env -i yarn add x', 'ask'],
+  ['npm --prefix x install', 'deny'],
+  ['npm -g install x', 'deny'],
+  ['npm --registry=https://registry.example.com i x', 'deny'],
+  ['corepack npm install x', 'deny'],
+  ['corepack pnpm add x', 'deny'],
+  ['pnpm --dir x add y', 'deny'],
+  ['bash -c "npm i x"', 'deny'],
+  ['bash -c', 'ask'],
+]
+
+describe('dependency-gate: 명령 형태만 바꾼 우회', () => {
+  for (const [command, decision] of BYPASS_COMMANDS) {
+    it(`${command} → ${decision}`, async () => {
+      const result = await evaluateCommand(command, { fetchImpl: NO_NETWORK, now: NOW })
+      assert.equal(result?.decision, decision)
+    })
+  }
+
+  it('설치가 아닌 명령은 그대로 통과한다', async () => {
+    for (const command of [
+      'bash -c "yarn test"',
+      'echo $(git rev-parse HEAD)',
+      '(cd apps/web && yarn build)',
+      'node tools/doc-links.mjs',
+      'corepack enable',
+      "echo '$(yarn add x)'",
+      `git commit -m "it's \\\`yarn add\\\` 문서"`,
+      'yarn test 2>&1 | tail -5',
+    ]) {
+      assert.equal(await evaluateCommand(command, { fetchImpl: NO_NETWORK }), null, command)
+    }
+  })
+})
+
+const GATE_ENTRY = join(dirname(fileURLToPath(import.meta.url)), '../src/dependency-gate.ts')
+
+describe('dependency-gate: fail-closed', () => {
+  it('훅 코드가 예외로 끝나면 통과가 아니라 감사 실패 문구와 함께 ask', () => {
+    const root = makeTempRoot()
+    const result = spawnSync(
+      process.execPath,
+      ['--import', "data:text/javascript,AbortSignal.timeout=()=>{throw new Error('주입한 오류')}", GATE_ENTRY],
+      {
+        input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'yarn add lodash' } }),
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+      }
+    )
+    assert.equal(result.status, 0, result.stderr)
+    const output = JSON.parse(result.stdout || '{}')
+    assert.equal(output.hookSpecificOutput?.permissionDecision, 'ask', result.stdout)
+    assert.match(output.hookSpecificOutput?.permissionDecisionReason ?? '', new RegExp(AUDIT_FAILED))
   })
 })

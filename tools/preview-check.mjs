@@ -4,7 +4,8 @@ const HELP = `사용법: node tools/preview-check.mjs <baseUrl> <id>
   baseUrl  Preview(또는 Production) 주소. 예: https://<프로젝트>-git-<브랜치>-<팀>.vercel.app
   id       화면에서 한 번 생성한 디자인 시스템 ID (16자 16진수)
 
-GET 요청만 보낸다. 리다이렉트는 따라가지 않는다(3xx는 실패로 본다).
+GET 요청만 보낸다. 리다이렉트는 따라가지 않는다(3xx는 실패로 본다). 요청마다 10초 안에 응답이 없으면 실패로 본다.
+화면 응답(/, /design-systems/<id>)의 보안 헤더 X-Content-Type-Options·Referrer-Policy·CSP frame-ancestors도 확인한다.
 환경변수 VERCEL_AUTOMATION_BYPASS_SECRET가 있으면 baseUrl과 같은 출처에만
 x-vercel-protection-bypass 헤더로 붙인다(값은 출력하지 않는다).
 종료 코드: 0 모두 통과, 1 실패 있음, 2 사용법 오류`
@@ -18,6 +19,7 @@ const INVALID_ID = 'not-a-valid-id'
 /** Protection Bypass for Automation 헤더 (https://vercel.com/docs/deployment-protection/methods-to-bypass-deployment-protection/protection-bypass-automation) */
 export const BYPASS_HEADER = 'x-vercel-protection-bypass'
 export const BYPASS_ENV = 'VERCEL_AUTOMATION_BYPASS_SECRET'
+export const REQUEST_TIMEOUT_MS = 10_000
 
 export function parseArgs(argv) {
   if (argv.length !== 2) return { error: '인자는 <baseUrl> <id> 두 개입니다' }
@@ -30,12 +32,12 @@ export function parseArgs(argv) {
 }
 
 /** 우회 헤더가 다른 출처로 넘어가지 않게 리다이렉트를 따라가지 않고 같은 출처에만 우회 값 부착 */
-export function createGetter({ fetchImpl, baseUrl, bypassSecret }) {
+export function createGetter({ fetchImpl, baseUrl, bypassSecret, timeoutMs = REQUEST_TIMEOUT_MS }) {
   const baseOrigin = new URL(baseUrl).origin
   return async url => {
     const headers = { accept: 'application/json, text/html;q=0.9' }
     if (bypassSecret && new URL(url).origin === baseOrigin) headers[BYPASS_HEADER] = bypassSecret
-    return fetchImpl(url, { method: 'GET', redirect: 'manual', headers })
+    return fetchImpl(url, { method: 'GET', redirect: 'manual', headers, signal: AbortSignal.timeout(timeoutMs) })
   }
 }
 
@@ -54,6 +56,15 @@ const describeStatus = response => {
   }
   return String(response.status)
 }
+
+const securityHeaderChecks = response => [
+  [response.headers.get('x-content-type-options') === 'nosniff', 'X-Content-Type-Options: nosniff 아님'],
+  [response.headers.get('referrer-policy') === 'strict-origin-when-cross-origin', 'Referrer-Policy: strict-origin-when-cross-origin 아님'],
+  [
+    /(^|;)\s*frame-ancestors 'none'\s*(;|$)/.test(response.headers.get('content-security-policy') ?? ''),
+    "Content-Security-Policy에 frame-ancestors 'none' 없음",
+  ],
+]
 
 const isObject = value => typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -82,13 +93,19 @@ export async function runChecks({ get, baseUrl, id }) {
         [response.status === 200, `상태 ${describeStatus(response)}`],
         [(response.headers.get('content-type') ?? '').includes('text/html'), 'content-type이 text/html이 아님'],
         [response.headers.get('x-powered-by') === null, 'X-Powered-By 헤더가 있음(next.config.ts poweredByHeader)'],
+        ...securityHeaderChecks(response),
       ])
     )
   })
 
   await safely(`공유 화면 GET /design-systems/${id}`, async () => {
     const response = await get(`${baseUrl}/design-systems/${id}`)
-    push(expectResponse(`공유 화면 GET /design-systems/${id}`, response, [[response.status === 200, `상태 ${describeStatus(response)}`]]))
+    push(
+      expectResponse(`공유 화면 GET /design-systems/${id}`, response, [
+        [response.status === 200, `상태 ${describeStatus(response)}`],
+        ...securityHeaderChecks(response),
+      ])
+    )
   })
 
   let registry

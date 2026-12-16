@@ -39,3 +39,18 @@ test('run: e2e 폴더 없으면 E2E 없음', () => {
   writeFileSync(join(root, 'e2e/web/a.spec.ts'), 'test.only(1)\n')
   assert.equal(run([], root).code, 1)
 })
+
+test('lintSpec: .first()·.last()도 위치 기반 셀렉터로 잡는다', () => {
+  const src = ['// covers: WEB-01', "page.getByRole('row').first()", "page.getByRole('row').last()"].join('\n')
+  assert.deepEqual(
+    lintSpec(src, ids).map(problem => problem.line),
+    [2, 3]
+  )
+})
+
+test('lintSpec: 바로 윗줄 주석에 순서를 단언하는 이유가 있으면 위치 기반 셀렉터를 허용한다', () => {
+  const src = ['// covers: WEB-01', '// 행 순서 자체가 단언 대상이다 (WEB-05 정렬)', "expect(page.getByRole('row').first()).toHaveText('a')"].join(
+    '\n'
+  )
+  assert.deepEqual(lintSpec(src, ids), [])
+})

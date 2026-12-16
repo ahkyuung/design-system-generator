@@ -52,4 +52,11 @@ function main(argv) {
   process.exit(code)
 }
 
+// import.meta.main은 Node 24.2부터. 그 전에는 도구가 아무것도 안 하고 0으로 끝나 통과처럼 보임
+if (import.meta.main === undefined) {
+  console.error(
+    `harness:check: Node ${process.versions.node}에는 import.meta.main이 없어 도구가 실행되지 않습니다. Node 24.2 이상(package.json engines)을 쓰세요`
+  )
+  process.exit(1)
+}
 if (import.meta.main) main(process.argv.slice(2))

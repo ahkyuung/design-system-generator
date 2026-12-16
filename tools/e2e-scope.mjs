@@ -7,8 +7,10 @@ const HELP = `사용법: node tools/e2e-scope.mjs [--base <브랜치>] [--list]
 e2e/**/*.spec.ts 중 covers: 헤더가 그 ID를 가진 스펙만 Playwright로 실행한다.
 --base  비교 기준(기본 main, 환경변수 E2E_SCOPE_BASE)
 --list  실행하지 않고 고른 스펙만 출력
-표에 없는 경로가 바뀌면 경고를 내고 전체 실행(yarn e2e)을 권한다.
-종료 코드: Playwright 종료 코드, 고른 스펙이 없으면 0, 사용법 오류 2`
+표에 없는 경로가 바뀌면 경고를 내고 전체 실행(yarn e2e)을 권한다. 이름을 바꾼 파일은 옛 경로와 새 경로를 모두 본다.
+표의 ID를 covers로 가진 스펙이 없으면 그 ID를 알린다(단위·통합 테스트가 맡는 ID).
+종료 코드: Playwright 종료 코드(--list는 0), 고른 스펙이 없고 표에 없는 경로도 없으면 0,
+  고른 스펙이 0개인데 표에 없는 경로가 있으면 1(--list 포함, 범위를 정하지 못함), 사용법 오류 2`
 
 const COVERAGE_DOC = 'agents/sensors/coverage.md'
 const ALL_SPECS_MARK = '전체'
@@ -71,12 +73,13 @@ export const selectSpecs = ({ changedFiles, rows, specs }) => {
     }
   }
   const ids = [...idPatterns]
+  const idsWithoutSpecs = ids.filter(pattern => !specs.some(spec => spec.covers.some(id => matchesIdPattern(pattern, id))))
   const selected = all
     ? specs.map(spec => spec.path)
     : specs
         .filter(spec => directSpecs.has(spec.path) || spec.covers.some(id => ids.some(pattern => matchesIdPattern(pattern, id))))
         .map(spec => spec.path)
-  return { specs: selected.sort(), all, unmapped, ids }
+  return { specs: selected.sort(), all, unmapped, ids, idsWithoutSpecs }
 }
 
 const findSpecFiles = dir => {
@@ -90,13 +93,13 @@ const findSpecFiles = dir => {
   return out
 }
 
-const git = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean)
+const git = (root, args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean)
 
 export const listChangedFiles = (root, base) => {
   const files = new Set([
-    ...git(root, ['diff', '--name-only', `${base}...HEAD`]),
-    ...git(root, ['diff', '--name-only', 'HEAD']),
-    ...git(root, ['ls-files', '--others', '--exclude-standard']),
+    ...git(root, ['diff', '--name-only', '--no-renames', '-z', `${base}...HEAD`]),
+    ...git(root, ['diff', '--name-only', '--no-renames', '-z', 'HEAD']),
+    ...git(root, ['ls-files', '--others', '--exclude-standard', '-z']),
   ])
   return [...files].sort()
 }
@@ -121,7 +124,14 @@ export function run(argv, root = process.cwd()) {
     lines.push(`경고: coverage.md 표에 없는 경로 ${result.unmapped.length}개. 표를 고치거나 전체 실행(yarn e2e)을 하세요`)
     lines.push(...result.unmapped.map(file => `  - ${file}`))
   }
+  if (result.idsWithoutSpecs.length > 0) {
+    lines.push(`알림: covers로 가진 E2E 스펙이 없는 ID ${result.idsWithoutSpecs.join(', ')} — 단위·통합 테스트(coverage.md §2)가 맡는다`)
+  }
   lines.push(`고른 스펙 ${result.specs.length}개`, ...result.specs.map(spec => `  - ${spec}`))
+  if (result.specs.length === 0 && result.unmapped.length > 0) {
+    lines.push('실패: 고른 스펙이 0개인데 표에 없는 경로가 바뀌었다. 범위를 정할 수 없으므로 coverage.md 표를 고치거나 전체 실행(yarn e2e)을 하세요')
+    return { code: 1, out: lines.join('\n') }
+  }
   if (argv.includes('--list') || result.specs.length === 0) return { code: 0, out: lines.join('\n') }
 
   process.stdout.write(`${lines.join('\n')}\n`)
@@ -131,6 +141,6 @@ export function run(argv, root = process.cwd()) {
 
 if (import.meta.main) {
   const { code, out } = run(process.argv.slice(2))
-  if (out) (code === 2 ? process.stderr : process.stdout).write(`${out}\n`)
+  if (out) (code === 0 ? process.stdout : process.stderr).write(`${out}\n`)
   process.exit(code)
 }

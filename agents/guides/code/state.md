@@ -2,6 +2,16 @@
 
 상태를 어디에 둘지, React Query와 Zustand를 어떻게 쓸지 정한다. 이름은 [naming.md](naming.md) NAME-07, 훅 일반 규칙은 [hooks.md](hooks.md).
 
+> **아직 도입하지 않음**: React Query와 Zustand는 `apps/web` 의존성에 없다. 지금 구조는 다음과 같다.
+> - 서버 상태: 페이지가 보여줄 데이터는 서버 컴포넌트가 서비스 함수로 읽는다(STATE-02). 클라이언트 요청은 `features/generator/api/designSystemApi.ts`의 `postDesignSystem`(fetch 한 곳)뿐이고, 화면은 그것을 감싼 `useCreateDesignSystem`(`useState`로 `useMutation`과 같은 모양 `mutate`·`isPending`·`error`)을 부른다.
+> - UI 상태: URL과 `useState`로 해결된다. 공유 스토어가 없다.
+>
+> 지금 적용되는 규칙: STATE-01(2·5칸의 라이브러리 부분 제외), STATE-02, STATE-03(컴포넌트가 `fetch`를 직접 부르지 않고 `api/`의 함수·훅을 부른다), STATE-05. STATE-04·06(React Query)과 STATE-07~10(Zustand)은 도입했을 때의 규칙이다.
+>
+> 도입 조건(둘 다 [dependencies.md](../../sensors/environment/dependencies.md) 게이트를 거친다):
+> - React Query: 클라이언트에서 같은 서버 데이터를 다시 불러오거나, 캐시·무효화·재시도가 필요한 화면이 생겼을 때. 도입하면 `useCreateDesignSystem`을 `useMutation`으로 바꾸고 호출부는 그대로 둔다.
+> - Zustand: 서로 떨어진 컴포넌트 둘 이상이 같은 UI 상태를 쓰고, URL·props·`useState` 끌어올리기로 풀리지 않을 때.
+
 ## STATE-01. 상태를 둘 곳은 위에서부터 고른다
 
 | 순서 | 상태의 성격 | 둘 곳 | 예 |

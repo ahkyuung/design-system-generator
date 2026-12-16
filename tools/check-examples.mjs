@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 const HELP = `사용법: node tools/check-examples.mjs
   두 폴더(examples/withdrawal-before, examples/withdrawal-after)에 packages/checker 원본 검사기를 실행하고
   사람용 출력과 --json 출력을 examples/results/<before|after>.<txt|json>에 그대로 쓴다.
-  before 설정: examples/config/before-rules.json (--config), after 설정: 폴더 안 design-rules.json (기본 경로)
+  before 설정: examples/config/before-rules.json, after 설정: 폴더 안 design-rules.json (둘 다 --config로 명시)
   src/app/withdraw/page.tsx가 없는 폴더가 있으면 결과 파일을 쓰지 않고 알린 뒤 끝난다.
 종료 코드: 0 결과를 썼거나 화면 파일이 아직 없음(위반이 있어도 0), 1 준비 상태 오류(폴더·검사기·설정), 2 사용법 오류`
 
@@ -20,7 +20,8 @@ export const INSTALLED_CHECKER_PATH = 'scripts/check-design-rules.mjs'
 export const TARGETS = Object.freeze([
   // before에는 규칙 파일이 없어(DEMO-02) shadcn 기본 토큰 목록을 밖에서 넘김
   { name: 'before', dir: 'examples/withdrawal-before', config: 'examples/config/before-rules.json' },
-  { name: 'after', dir: 'examples/withdrawal-after', config: undefined },
+  // 명시해야 규칙 파일이 없을 때 검사기가 기본 설정으로 돌지 않음 (CHK-01)
+  { name: 'after', dir: 'examples/withdrawal-after', config: 'examples/withdrawal-after/design-rules.json' },
 ])
 
 /** CHK-06: 0은 error 없음, 1은 error 있음. 둘 다 정상 측정 */
@@ -30,10 +31,21 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 function runChecker(root, target, isJson) {
   const args = [join(root, CHECKER_PATH), '--cwd', join(root, target.dir)]
-  if (target.config !== undefined) args.push('--config', join(root, target.config))
+  args.push('--config', join(root, target.config))
   if (isJson) args.push('--json')
   const result = spawnSync(process.execPath, args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   return { status: result.status, stdout: result.stdout ?? '', stderr: result.stderr ?? '' }
+}
+
+function isMeasured(result, isJson) {
+  if (!MEASURED_EXIT_CODES.has(result.status) || result.stdout.trim() === '') return false
+  if (!isJson) return true
+  try {
+    const report = JSON.parse(result.stdout)
+    return typeof report?.summary?.error === 'number' && typeof report.summary.warn === 'number'
+  } catch {
+    return false
+  }
 }
 
 function findSetupErrors(root) {
@@ -42,7 +54,7 @@ function findSetupErrors(root) {
   if (!existsSync(checkerPath)) return [`검사기 원본이 없습니다: ${CHECKER_PATH}`]
   for (const target of TARGETS) {
     if (!existsSync(join(root, target.dir))) errors.push(`폴더가 없습니다: ${target.dir}`)
-    if (target.config !== undefined && !existsSync(join(root, target.config))) errors.push(`설정 파일이 없습니다: ${target.config}`)
+    if (!existsSync(join(root, target.config))) errors.push(`설정 파일이 없습니다: ${target.config}`)
   }
   const after = TARGETS.find(target => target.name === 'after')
   const installed = join(root, after.dir, INSTALLED_CHECKER_PATH)
@@ -72,10 +84,10 @@ export function run(argv, root = REPO_ROOT) {
   for (const target of TARGETS) {
     for (const isJson of [false, true]) {
       const result = runChecker(root, target, isJson)
-      if (!MEASURED_EXIT_CODES.has(result.status)) {
+      if (!isMeasured(result, isJson)) {
         return {
           code: 1,
-          out: `check:examples: ${target.name} 검사기가 측정을 끝내지 못했습니다 (종료 코드 ${result.status})\n${result.stderr.trim()}`,
+          out: `check:examples: 준비 상태 오류 — ${target.name} 검사기가 측정을 끝내지 못했습니다 (종료 코드 ${result.status}${isJson ? ', --json 출력에 summary 없음' : ', 출력 없음'})\n${result.stderr.trim()}`,
         }
       }
       outputs.push({ file: `${RESULTS_DIR}/${target.name}.${isJson ? 'json' : 'txt'}`, ...result })

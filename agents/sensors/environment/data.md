@@ -16,7 +16,7 @@
 ### 로컬 Postgres 실행
 
 - 클러스터는 하나다. 포트 **54329**, `listen_addresses=localhost`, 계정 `postgres`/`postgres`(로컬 전용 값, 비밀 아님). 데이터 폴더는 `.harness/pg/data`(gitignore).
-- `yarn db:start` / `yarn db:stop` / `yarn db:status` (`tools/local-db.mjs`, Node 내장 모듈만). `start`는 데이터 폴더가 없으면 `initdb`부터 하고, `dsg_dev`가 없으면 만든다. 개발 DB 스키마 적용은 `yarn workspace @dsg/web db:migrate`.
+- `yarn db:start` / `yarn db:stop` / `yarn db:status` (`tools/local-db.mjs`, Node 내장 모듈만). `start`는 데이터 폴더가 없으면 `initdb`부터 하고, `dsg_dev`가 없으면 만든다. `status`는 떠 있으면 0, 멈춤이면 3으로 끝난다(스크립트에서 `yarn db:status || yarn db:start`처럼 쓸 수 있다). 개발 DB 스키마 적용은 `yarn workspace @dsg/web db:migrate`.
 - Postgres 바이너리는 `PG_BIN` 환경변수 → `PATH` → `/opt/homebrew/opt/postgresql@17/bin` 순서로 찾는다. 설치는 사람이 한다(스크립트가 설치하지 않는다).
 - Docker를 쓰면 루트 `docker-compose.yml`(`docker compose up -d db`)이 같은 포트·계정으로 띄운다. 이 저장소 작업 환경에는 Docker가 없어 실행을 검증하지 못했다.
 - 통합 테스트(`yarn workspace @dsg/web test:integration`)는 실행마다 `dsg_test_<난수>` DB를 만들고 마이그레이션을 적용한 뒤, 끝나면 지운다. 관리용 주소는 `DATABASE_URL`(CI의 Postgres 서비스) 또는 `postgres://postgres:postgres@localhost:54329/postgres`다. 호스트가 `localhost`, `127.0.0.1`, `::1`이 아니면 시작 전에 거부한다.

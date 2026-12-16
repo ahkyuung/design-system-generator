@@ -49,7 +49,7 @@
 | Node | 24 (Volta로 고정. 로컬 기본은 22.22라 설치 필요) |
 | 배포 | Vercel (브랜치 → Preview, main → Production) |
 | 작업 단위 | 계획 태스크 = 커밋. GitHub Issue·PR은 원격이 생기면 선택 (Jira/Slack/Sentry 없음) |
-| 판정 모델 | `JEV_API_KEY`가 있으면 TypeSafe Jev로 판정, 없으면 Claude가 직접 판단 |
+| 판정 모델 | `JEV_API_KEY`가 있고 `JEV_SEND_PROMPT=1`이면 TypeSafe Jev로 판정(요청 앞 4000자를 비밀 값을 가려 보냄), 아니면 Claude가 직접 판단 |
 | 패키지 매니저 | Yarn 4 (npm 금지) |
 | 코드 스타일 | 참조 레포 규칙을 분석해 정리. 스타일링(Emotion)만 Tailwind v4 + shadcn으로 대체 |
 
@@ -172,7 +172,7 @@ TypeScript 단일 파일 엔트리들이다. SDK 없이 `fetch`를 쓰고, Node 
 |---|---|---|
 | `router.ts` | UserPromptSubmit | 요청을 분류하고(작업 종류, 복잡도, 위험) model/effort/오케스트레이션 권고를 additionalContext로 주입한다 |
 | `agent-route.ts` | PreToolUse(Agent) | 서브에이전트 호출에 model/effort가 없으면 판정값을 updatedInput으로 채운다. 상한(Opus high)을 넘으면 낮춘다 |
-| `dependency-gate.ts` | PreToolUse(Bash) | `yarn add`, `yarn dlx`, `npx` 등 새 의존성 도입 명령을 차단하고 `dependencies.md` 절차를 안내한다 (의도된 차단, fail-open 예외) |
+| `dependency-gate.ts` | PreToolUse(Bash) | `yarn add`, `yarn dlx`, `npx` 등 새 의존성 도입 명령을 차단하고 `dependencies.md` 절차를 안내한다 (의도된 차단, fail-open 예외: 훅 오류·시간 초과도 ask) |
 | `format.ts` | PostToolUse(Write\|Edit) | 바뀐 파일에 Biome를 적용한다 (참조 레포 방식) |
 | `compact-gate.ts` | PreCompact | 압축 직전에 진행 기록(현재 태스크, 완료 조건 체크 상태, 남은 단계)을 `.harness/ledger.json`에 저장한다 |
 | `compact-restore.ts` | SessionStart(compact) | 압축 직후 기록을 되살려 주입한다 |

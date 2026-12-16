@@ -1,4 +1,5 @@
 import { isRecord } from '../lib/io.ts'
+import { redactSecrets } from '../lib/redact.ts'
 import type { IJudgement, TComplexity, TTaskKind } from './rubric.ts'
 import { COMPLEXITIES, COMPLEXITY_CRITERIA, KIND_DESCRIPTIONS, recommendFor, TASK_KINDS } from './rubric.ts'
 
@@ -22,7 +23,7 @@ export const callJev = async (prompt: string, key: string, options: ICallJevOpti
     method: 'POST',
     headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
     body: JSON.stringify({
-      state: prompt.slice(0, MAX_STATE_CHARS),
+      state: redactSecrets(prompt).slice(0, MAX_STATE_CHARS),
       questions: {
         kind: { type: 'choice', criteria: KIND_DESCRIPTIONS },
         complexity: {

@@ -12,23 +12,27 @@ CI에는 목록이 없으므로 환경변수 FORBIDDEN_TERMS(줄바꿈 구분)�
 출력은 경로:줄: [term hidden #목록줄번호] 형식이며 일치한 단어는 출력하지 않는다.
 종료 코드: 0 이상 없음/목록 없음, 1 발견, 2 사용법 오류`
 
+const toNfc = s => s.normalize('NFC')
+
 export function parseTerms(text) {
   const rules = []
-  text.split(/\r?\n/).forEach((raw, i) => {
-    const line = raw.trim()
-    if (!line || line.startsWith('#')) return
-    if (line.startsWith('re:')) {
-      try {
-        const re = new RegExp(line.slice(3), 'iu')
-        rules.push({ line: i + 1, test: s => re.test(s) })
-      } catch {
-        process.stderr.write(`경고: 목록 #${i + 1} 정규식이 올바르지 않아 건너뜀\n`)
+  toNfc(text)
+    .split(/\r?\n/)
+    .forEach((raw, i) => {
+      const line = raw.trim()
+      if (!line || line.startsWith('#')) return
+      if (line.startsWith('re:')) {
+        try {
+          const re = new RegExp(line.slice(3), 'iu')
+          rules.push({ line: i + 1, test: s => re.test(toNfc(s)) })
+        } catch {
+          process.stderr.write(`경고: 목록 #${i + 1} 정규식이 올바르지 않아 건너뜀\n`)
+        }
+        return
       }
-      return
-    }
-    const needle = line.toLowerCase()
-    rules.push({ line: i + 1, test: s => s.toLowerCase().includes(needle) })
-  })
+      const needle = line.toLowerCase()
+      rules.push({ line: i + 1, test: s => toNfc(s).toLowerCase().includes(needle) })
+    })
   return rules
 }
 
@@ -73,10 +77,10 @@ export function run(argv, root = process.cwd()) {
 
   const findings = []
   for (const p of files) {
-    for (const r of rules) {
-      // 경로 자체에 단어가 있어 CI 로그에는 경로를 찍지 않음
-      if (r.test(p)) findings.push(process.env.CI ? `(경로 숨김): [경로, term hidden #${r.line}]` : `${p}: [경로, term hidden #${r.line}]`)
-    }
+    const pathRules = rules.filter(r => r.test(p))
+    // 경로 자체에 단어가 들어 있어 CI 로그에 경로 출력 금지
+    const label = process.env.CI && pathRules.length > 0 ? '(경로 숨김)' : p
+    for (const r of pathRules) findings.push(`${label}: [경로, term hidden #${r.line}]`)
     let buf
     try {
       buf = staged ? git(['show', `:${p}`], root) : readFileSync(resolve(root, p))
@@ -84,7 +88,7 @@ export function run(argv, root = process.cwd()) {
       continue
     }
     if (isBinary(buf)) continue
-    for (const h of scanText(buf.toString('utf8'), rules)) findings.push(`${p}:${h.line}: [term hidden #${h.rule}]`)
+    for (const h of scanText(buf.toString('utf8'), rules)) findings.push(`${label}:${h.line}: [term hidden #${h.rule}]`)
   }
 
   if (flags.has('--history')) {

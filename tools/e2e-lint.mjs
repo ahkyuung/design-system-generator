@@ -3,7 +3,8 @@ import { join, relative } from 'node:path'
 
 const HELP = `사용법: node tools/e2e-lint.mjs
 e2e/**/*.spec.ts 첫 비어 있지 않은 줄이 '// covers: ID, ID' 이고 ID가 agents/guides/domain/*.md에 있는지,
-waitForTimeout / networkidle / test.only / CSS·XPath 로케이터 / .nth( 가 없는지 검사한다.
+waitForTimeout / networkidle / test.only / CSS·XPath 로케이터 / 위치 기반 셀렉터(.nth( .first() .last())가 없는지 검사한다.
+위치 기반 셀렉터는 바로 윗줄 주석에 '순서'를 단언하는 이유가 있을 때만 허용한다(e2e-common.md §4).
 e2e 폴더가 없으면 'E2E 없음'을 출력하고 종료 0.
 종료 코드: 0 이상 없음, 1 발견, 2 사용법 오류`
 
@@ -15,8 +16,10 @@ export const FORBIDDEN = [
   [/\btest\.only\b/, 'test.only 금지'],
   [/page\.locator\(\s*['"`]css/, "page.locator('css…') 금지"],
   [/xpath=/, 'xpath= 금지'],
-  [/\.nth\(/, '.nth( 금지 (위치 기반 셀렉터)'],
 ]
+
+const POSITIONAL = /\.(?:nth\(|first\(\)|last\(\))/
+const POSITIONAL_REASON = /^\s*\/\/.*순서/
 
 export function collectIds(root) {
   const dir = join(root, 'agents/guides/domain')
@@ -42,6 +45,9 @@ export function lintSpec(text, ids) {
   lines.forEach((l, i) => {
     if (/^\s*\/\//.test(l) && i === firstIdx) return
     for (const [re, msg] of FORBIDDEN) if (re.test(l)) problems.push({ line: i + 1, msg })
+    if (POSITIONAL.test(l) && !POSITIONAL_REASON.test(lines[i - 1] ?? '')) {
+      problems.push({ line: i + 1, msg: '.nth( .first() .last() 금지 (위치 기반 셀렉터, 순서가 단언 대상이면 윗줄 주석에 이유)' })
+    }
   })
   return problems
 }

@@ -28,3 +28,12 @@ Signals: checker, check_design_rules, script, child_process, fs, readdir
 ## Secrets
 Signals: env, secret, key, token, next_public, jev_api_key
 - Secrets: `DATABASE_URL`, `JEV_API_KEY` (harness only). They come from Vercel env or GitHub Secrets, never from the repo. `NEXT_PUBLIC_*` values are public by definition. Does any server-only value reach a client component, a log line, or an error response?
+- The harness router hook sends the first 4000 chars of a user prompt to an unverified external endpoint only when both `JEV_API_KEY` and `JEV_SEND_PROMPT=1` are set, after `redactSecrets` (`.claude/jev/src/lib/redact.ts`). Does any other path send prompt text out, or skip redaction?
+
+## Security headers (SEC-12)
+Signals: headers, next.config, frame-ancestors, content-security-policy, nosniff, referrer-policy
+- Every route gets three headers from `apps/web/next.config.ts`: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'none'` (API-10, checked by `E2E-REG-06` and `tools/preview-check.mjs`). A full CSP (`script-src` etc.) is out of scope for v0.1 by decision (inline scripts would need nonces); report its absence as accepted, not new. Does any route or response override or drop these headers?
+
+## Database TLS (SEC-13)
+Signals: sslmode, ssl, tls, ca_cert, poolconfig, database_ca_cert, rejectunauthorized
+- `toPoolConfig` (`apps/web/src/server/db/poolConfig.ts`) requires verifying TLS for any non-local host: `sslmode=require`/`verify-ca`/`verify-full` or `DATABASE_CA_CERT`; `no-verify`, `disable`, `allow`, `prefer` are rejected before connecting. "Local" is decided from the host pg actually connects to (`?host=` overrides are not ignored). Does any connection path (app, migrations, tests, E2E) build a pool without going through this check, or set `rejectUnauthorized: false`?

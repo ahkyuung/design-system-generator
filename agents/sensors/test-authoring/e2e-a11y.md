@@ -13,8 +13,8 @@
   3. 결과 화면 — 라이트 미리보기 영역 (`include: 라이트 미리보기 영역`)
   4. 결과 화면 — 다크 미리보기 영역
   5. 결과 화면 전체, 앱 테마 다크(`page.emulateMedia({ colorScheme: 'dark' })`)
-- **키보드 전용 흐름**: 마우스 동작(`click`) 없이 `keyboard.press('Tab'|'Shift+Tab'|'Space'|'Enter'|'ArrowDown')`만으로 입력 → 생성 → 파일 탭 이동 → 복사까지 끝난다. 각 단계에서 포커스된 요소를 `toBeFocused()`로 확인한다. 이 스펙에서 `locator.click()`, `locator.fill()`은 금지(입력은 `keyboard.type`).
-- **포커스 표시**: 탭으로 이동한 각 상호작용 요소의 계산된 `outline-style`이 `none`이 아니거나 `box-shadow`가 있다(`DS007`과 같은 의도).
+- **키보드 전용 흐름**: 마우스 동작(`click`) 없이 `keyboard.press('Tab'|'Shift+Tab'|'Space'|'Enter'|'ArrowDown'|'ArrowRight'|'ControlOrMeta+A')`만으로 입력 → 생성 → 파일 탭 이동 → 복사까지 끝난다. 각 단계에서 포커스된 요소를 `toBeFocused()`로 확인한다. 이 스펙에서 `locator.click()`, `locator.fill()`은 금지(입력은 `keyboard.type`). `ArrowRight`는 파일 탭 목록(`tablist`) 안 이동, `ControlOrMeta+A`는 기본값이 든 입력 칸을 전체 선택한 뒤 `keyboard.type`으로 덮어쓸 때 쓴다.
+- **포커스 표시**: 탭으로 이동한 각 상호작용 요소에서, 포커스 상태의 계산된 outline(스타일·두께·색·간격)이 `none`이 아니면서 포커스를 뺀 상태와 다르거나, `box-shadow`가 포커스를 뺀 상태와 다르다(`DS007`과 같은 의도). 평소에도 있는 outline·그림자는 포커스 표시로 치지 않는다(`e2e/_support/a11y.ts`의 `collectFocusIndicators`).
 - **375px**: `mobile` 프로젝트에서 결과 화면의 `document.documentElement.scrollWidth <= window.innerWidth`. 화면 전체 스크린샷을 `testInfo.attach('375px', ...)`로 첨부한다(보고 첨부용, 비교 판정 아님).
 
 ## 함정

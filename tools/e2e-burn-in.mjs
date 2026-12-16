@@ -1,7 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 
 const HELP = `사용법: node tools/e2e-burn-in.mjs [--rounds <n>] [--base <브랜치>] [스펙 경로...]
-스펙 경로가 없으면 e2e/ 전체. 빌드는 처음 한 번만 하고(E2E_SKIP_BUILD=1로 다시 쓰기) 회차마다
+스펙 경로가 없으면 e2e/ 전체. 빌드는 첫 실행에서 playwright.config.ts webServer가 yarn e2e와 같은 환경(.env.e2e)으로
+한 번만 하고, 이후 실행은 E2E_SKIP_BUILD=1로 그 빌드를 다시 쓴다. 회차마다
   1) playwright test <스펙> --repeat-each=2 --workers=1
   2) playwright test <스펙> --repeat-each=2
 를 돌린다. --rounds를 주지 않으면 기준 브랜치(기본 main) 이후 e2e/_support/가 바뀌었을 때 3회, 아니면 1회.
@@ -32,20 +33,25 @@ export const toBurnInRuns = (specs, rounds) =>
   Array.from({ length: rounds }, () => [
     ['playwright', 'test', ...specs, '--repeat-each=2', '--workers=1'],
     ['playwright', 'test', ...specs, '--repeat-each=2'],
-  ]).flat()
+  ])
+    .flat()
+    .map((args, index) => ({ args, env: index === 0 ? {} : { E2E_SKIP_BUILD: '1' } }))
 
 export const defaultRounds = changedFiles => (changedFiles.some(file => file.startsWith(SUPPORT_DIR)) ? 3 : 1)
 
 const listChangedFiles = base => {
-  const git = args => execFileSync('git', args, { encoding: 'utf8' }).split('\n').filter(Boolean)
+  const git = args => execFileSync('git', args, { encoding: 'utf8' }).split('\0').filter(Boolean)
   return [
-    ...git(['diff', '--name-only', `${base}...HEAD`]),
-    ...git(['diff', '--name-only', 'HEAD']),
-    ...git(['ls-files', '--others', '--exclude-standard']),
+    ...git(['diff', '--name-only', '--no-renames', '-z', `${base}...HEAD`]),
+    ...git(['diff', '--name-only', '--no-renames', '-z', 'HEAD']),
+    ...git(['ls-files', '--others', '--exclude-standard', '-z']),
   ]
 }
 
-const runYarn = (args, env) => spawnSync('yarn', args, { stdio: 'inherit', env: { ...process.env, ...env } }).status ?? 1
+const runYarn = (args, env) => {
+  const { E2E_SKIP_BUILD: _ignored, ...base } = process.env
+  return spawnSync('yarn', args, { stdio: 'inherit', env: { ...base, ...env } }).status ?? 1
+}
 
 if (import.meta.main) {
   const argv = process.argv.slice(2)
@@ -60,11 +66,10 @@ if (import.meta.main) {
   }
   const rounds = options.rounds ?? defaultRounds(listChangedFiles(options.base))
   process.stdout.write(`burn-in: ${options.specs.length > 0 ? options.specs.join(' ') : 'e2e 전체'}, ${rounds}회\n`)
-  if (runYarn(['workspace', '@dsg/web', 'build'], {}) !== 0) process.exit(1)
   const runs = toBurnInRuns(options.specs, rounds)
-  for (const [index, args] of runs.entries()) {
-    process.stdout.write(`\n[burn-in ${index + 1}/${runs.length}] yarn ${args.join(' ')}\n`)
-    if (runYarn(args, { E2E_SKIP_BUILD: '1' }) !== 0) {
+  for (const [index, { args, env }] of runs.entries()) {
+    process.stdout.write(`\n[burn-in ${index + 1}/${runs.length}] yarn ${args.join(' ')}${index === 0 ? ' (빌드 포함)' : ''}\n`)
+    if (runYarn(args, env) !== 0) {
       process.stderr.write(`burn-in 실패: yarn ${args.join(' ')}\n`)
       process.exit(1)
     }

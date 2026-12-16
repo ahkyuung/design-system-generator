@@ -102,3 +102,14 @@ test('run: 생성 → check 통과 → 결과물 변조나 남는 파일은 chec
   assert.equal((await run(['--check'], root)).code, 1)
   assert.equal((await run(['--zzz'], root)).code, 2)
 })
+
+test('run: before 골격의 바이너리 파일을 바이트 그대로 복사하고, utf8로 깨진 사본은 check 실패', async () => {
+  const root = makeRoot()
+  const binary = Buffer.from([0x00, 0x01, 0xff, 0xfe, 0x80, 0x89, 0x50, 0x4e, 0x47])
+  writeFileSync(join(root, BEFORE_DIR, 'src/app/favicon.ico'), binary)
+  assert.equal((await run([], root)).code, 0)
+  assert.ok(readFileSync(join(root, AFTER_DIR, 'src/app/favicon.ico')).equals(binary))
+
+  writeFileSync(join(root, AFTER_DIR, 'src/app/favicon.ico'), Buffer.from(binary.toString('utf8'), 'utf8'))
+  assert.equal((await run(['--check'], root)).code, 1)
+})

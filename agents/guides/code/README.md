@@ -41,8 +41,8 @@
 - [ ] 4. JSX의 `&&` 왼쪽은 불리언이다. 숫자·문자열이면 비교식이나 삼항 + `null`이다. (COMP-05)
 - [ ] 5. `useMemo`·`useCallback`·`memo`는 이유 주석이 있는 곳에만 있다. (COMP-07)
 - [ ] 6. 훅은 객체를 돌려주고, 알림·이동 같은 화면 부수효과를 일으키지 않는다. (HOOK-02, HOOK-03)
-- [ ] 7. 컴포넌트는 `useQuery`·`useMutation`·`fetch`를 직접 부르지 않는다. 쿼리 키는 팩토리에서만 만든다. (STATE-03, STATE-04)
-- [ ] 8. Zustand는 선택자로만 읽고, 서버 데이터를 담지 않는다. (STATE-08, STATE-09)
+- [ ] 7. 컴포넌트는 `useQuery`·`useMutation`·`fetch`를 직접 부르지 않는다. 쿼리 키는 팩토리에서만 만든다. (STATE-03, STATE-04 — React Query는 아직 도입하지 않음, state.md 머리)
+- [ ] 8. Zustand는 선택자로만 읽고, 서버 데이터를 담지 않는다. (STATE-08, STATE-09 — Zustand는 아직 도입하지 않음)
 - [ ] 9. `server/` 파일은 `server-only`를 import하고, 라우트 핸들러는 검증 → 서비스 → 응답 변환만 하며, 오류는 `API-07` 모양 하나다. (SRV-01, SRV-03, SRV-04)
 - [ ] 10. `@dsg/core`는 시각·난수·로케일·환경 값을 쓰지 않고, 반올림은 출력할 때 한 번만 한다. (CORE-02, CORE-05)
 - [ ] 11. 새 주석은 모두 CMT-02 목록(이유·출처·검사 끄기 이유·TODO(T#)·스펙 상수 ID 등)에 든다. 파일 머리 설명, 요약 JSDoc, 필드마다 단 설명이 없다. (CMT-02, CMT-10)
@@ -53,7 +53,7 @@
 
 | 검사 수단 | 규칙 |
 |---|---|
-| Biome error (`yarn lint` 실패) | NAME-03 `style/useAsConstAssertion` · TS-10 `style/useImportType` · TS-13 `style/useDefaultParameterLast` · HOOK-07 `correctness/useHookAtTopLevel`(react 도메인, 앱에 react 의존성이 생기면 켜짐) · SRV-10, CORE-10 `style/useNodejsImportProtocol` · UNIT-10 `suspicious/noFocusedTests` · CMT-06 이유 없는 `biome-ignore` |
+| Biome error (`yarn lint` 실패) | NAME-03 `style/useAsConstAssertion` · TS-10 `style/useImportType` · TS-13 `style/useDefaultParameterLast` · HOOK-07 `correctness/useHookAtTopLevel`(biome.json의 react 도메인 recommended, `apps/web`에 react 의존성이 있어 켜져 있음) · SRV-10, CORE-10 `style/useNodejsImportProtocol` · UNIT-10 `suspicious/noFocusedTests` · CMT-06 이유 없는 `biome-ignore` |
 | Biome warn (lint 통과, 리뷰에서 확인) | TS-04 `suspicious/noExplicitAny` · HOOK-05, HOOK-06 `correctness/useExhaustiveDependencies` |
 | tsc (`yarn typecheck`) | TS-03 · TS-07 · TS-09 · TS-10(`verbatimModuleSyntax`) · FILE-07 · FORM-01 · FORM-02 · SRV-04(`code` 유니온) · SRV-05 · CORE-03 · CORE-08 |
 | Next.js 빌드 | COMP-09 · SRV-01 |
