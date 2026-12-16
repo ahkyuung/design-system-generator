@@ -1,4 +1,4 @@
-import { generate, toRegistryItems } from '@dsg/core'
+import { generate, oklchToHex, toRegistryItems } from '@dsg/core'
 
 import { describe, expect, it } from 'vitest'
 
@@ -12,6 +12,11 @@ const getThemeCssVars = (result: ReturnType<typeof generate>) => {
   const theme = toRegistryItems(result, 'http://localhost:3100/registry/0123456789abcdef').items.find(entry => entry.slug === 'theme')
   if (!theme?.item.cssVars) throw new Error('테마 항목에 cssVars가 없습니다')
   return theme.item.cssVars
+}
+
+const parseOklch = (text: string) => {
+  const [l = Number.NaN, c = Number.NaN, h = Number.NaN] = (/^oklch\((\S+) (\S+) (\S+)\)$/.exec(text) ?? []).slice(1).map(Number)
+  return { l, c, h }
 }
 
 const toPrefixed = (variables: Record<string, string>) => Object.fromEntries(Object.entries(variables).map(([name, value]) => [`--${name}`, value]))
@@ -60,6 +65,16 @@ describe('toPaletteViews (WEB-04)', () => {
     const views = toPaletteViews(GENERAL.palettes)
 
     expect(views.map(view => view.name)).toEqual(['brand', 'neutral'])
+  })
+
+  it('견본의 hex는 같은 견본의 oklch 글자를 hex로 바꾼 값이다 (PAL-01)', () => {
+    const views = toPaletteViews(FINANCE_KR.palettes)
+
+    const mismatched = views.flatMap(view =>
+      view.swatches.filter(swatch => oklchToHex(parseOklch(swatch.oklch)) !== swatch.hex).map(swatch => `${view.name}-${swatch.step}`)
+    )
+
+    expect(mismatched).toEqual([])
   })
 
   it('견본마다 oklch와 hex 글자가 있다', () => {

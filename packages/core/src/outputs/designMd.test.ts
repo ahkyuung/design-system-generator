@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { parseOklch } from '../__fixtures__/outputColors'
 import { formatOklch, oklchToHex } from '../color/oklch'
 import { generate } from '../generate'
 import { PALETTE_STEPS } from '../palette.constant'
@@ -43,6 +44,16 @@ describe('designMd (OUT-04)', () => {
         expect(markdown).toContain(`| ${step} | \`${formatOklch(color)}\` | \`${oklchToHex(color)}\` |`)
       }
     }
+  })
+
+  it('팔레트 표의 hex는 같은 줄에 적힌 OKLCH 문자열을 hex로 바꾼 값이다 (PAL-01, P-03)', () => {
+    const result = generate(FINANCE_KR_INPUT)
+
+    const markdown = designMd(result)
+
+    const rows = [...markdown.matchAll(/^\| \d+ \| `(oklch\([^)]*\))` \| `(#[0-9a-f]{6})` \|$/gm)]
+    expect(rows).toHaveLength(6 * PALETTE_STEPS.length)
+    expect(rows.filter(([, oklch = '', hex]) => oklchToHex(parseOklch(oklch)) !== hex).map(([row]) => row)).toEqual([])
   })
 
   it('토큰 표에 light·dark 값과 가리키는 팔레트 단계를 적는다', () => {

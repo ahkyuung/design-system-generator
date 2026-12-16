@@ -13,6 +13,8 @@ export function Panel({ isActive }: { isActive: boolean }) {
       <span className={cn('p-2', isActive ? 'bg-emerald-500' : 'bg-stone-100')}>조건부</span>
       <span className={`p-2 ${isActive ? 'text-amber-500' : ''} ring-violet-400`}>템플릿</span>
       <button className={buttonVariants({ tone: 'danger' })}>버튼</button>
+      <p>Include src/* files, see https://example.com</p>
+      <b className='text-shadow-red-500'>JSX 글자의 /*와 // 뒤</b>
     </div>
   )
 }

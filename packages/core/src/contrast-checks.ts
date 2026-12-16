@@ -1,6 +1,6 @@
 import type { IOklch } from './color/color.interface'
 import { getContrastRatio } from './color/contrast'
-import { clampChromaToSrgbGamut } from './color/gamut'
+import { quantizeOklchInSrgbGamut } from './color/gamut'
 import { formatOklch } from './color/oklch'
 import {
   ADJUST_L_STEP,
@@ -30,7 +30,14 @@ interface IAdjustment {
   color: IOklch
 }
 
-export const roundRatio = (ratio: number): number => Number(ratio.toFixed(RATIO_FORMAT_DIGITS))
+const RATIO_SCALE = 10 ** RATIO_FORMAT_DIGITS
+
+/** 반올림하면 4.497 미달이 4.5로 보여 판정과 어긋나므로 버림 */
+export const roundRatio = (ratio: number): number => {
+  const floored = Math.floor(ratio * RATIO_SCALE) / RATIO_SCALE
+  // 곱셈 오차로 기준 바로 아래 값이 올라가 버려지지 않게 함
+  return floored > ratio ? (Math.floor(ratio * RATIO_SCALE) - 1) / RATIO_SCALE : floored
+}
 
 const copyColor = (color: Readonly<IOklch>): IOklch => ({ l: color.l, c: color.c, h: color.h })
 
@@ -77,7 +84,7 @@ const findAdjustment = (
   for (let step = 1; ; step += 1) {
     const l = Math.min(1, Math.max(0, start.l + direction * step * ADJUST_L_STEP))
     if (Math.abs(l - origin.l) > MAX_L_SHIFT + L_SHIFT_TOLERANCE) return null
-    const candidate = clampChromaToSrgbGamut({ l, c: origin.c, h: origin.h })
+    const candidate = quantizeOklchInSrgbGamut({ l, c: origin.c, h: origin.h })
     if (getContrastRatio(candidate, counterpart) >= pair.required) return { token: movedToken, color: candidate }
     if (l === 0 || l === 1) return null
   }

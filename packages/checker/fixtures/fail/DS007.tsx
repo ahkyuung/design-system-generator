@@ -5,6 +5,7 @@ export function Field({ className }: { className?: string }) {
   return (
     <div>
       <input className='outline-none' />
+      <input className='outline-none focus-visible:ring-0 focus-visible:ring-offset-2' />
       <button className={cn('focus:outline-none focus:ring-2', className)}>확인</button>
     </div>
   )

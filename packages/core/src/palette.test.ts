@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { parseOklch } from './__fixtures__/outputColors'
+import type { IOklch } from './color/color.interface'
 import { isInSrgbGamut } from './color/gamut'
-import { hexToOklch } from './color/oklch'
+import { formatOklch, hexToOklch } from './color/oklch'
 import { normalizeInput } from './input'
 import type { TPalette, TPaletteSet } from './palette'
 import { createPalette, createPalettes } from './palette'
@@ -16,6 +18,9 @@ const FINANCE_INPUT = { brandColor: '#2563eb', name: 'acme-bank', domain: 'finan
 const GENERAL_INPUT = { brandColor: '#2563eb', name: 'acme-bank' } as const
 
 const getColors = (palette: TPalette) => PALETTE_STEPS.map(step => palette[step])
+
+/** 결과물(테마 CSS·디자인 문서·화면)에 쓰인 문자열을 다시 읽은 색. 범위 판정은 내부 값이 아니라 이 값으로 함 */
+const toWrittenColor = (color: IOklch) => parseOklch(formatOklch(color))
 
 const getPaletteList = (palettes: TPaletteSet) =>
   [palettes.brand, palettes.neutral, palettes.red, palettes.amber, palettes.green, palettes.blue].filter(palette => palette !== undefined)
@@ -38,13 +43,13 @@ describe('createPalette (PAL-02~04)', () => {
     expect(PALETTE_STEPS.map(step => palette[step].l)).toEqual(PALETTE_STEPS.map(step => SPEC_LIGHTNESS[step]))
   })
 
-  it('범위 안에 들어가는 채도이면 단계별 C는 기준 채도 × PAL-03 계수다', () => {
+  it('범위 안에 들어가는 채도이면 단계별 C는 기준 채도 × PAL-03 계수를 소수 셋째 자리로 반올림한 값이다', () => {
     const chroma = 0.04
 
     const palette = createPalette(262.9, chroma)
 
     for (const step of PALETTE_STEPS) {
-      expect(palette[step].c).toBeCloseTo(chroma * SPEC_CHROMA_FACTOR[step], 12)
+      expect(palette[step].c).toBe(Number((chroma * SPEC_CHROMA_FACTOR[step]).toFixed(3)))
     }
   })
 
@@ -71,15 +76,23 @@ describe('createPalette (PAL-02~04)', () => {
     expect(palette[500].c).toBeLessThan(chroma)
   })
 
-  it('여러 색상각과 채도의 모든 단계가 sRGB 범위 안이다', () => {
-    const hues = Array.from({ length: 24 }, (_, index) => index * 15)
-    const chromas = [0, 0.012, 0.05, 0.1, 0.2, 0.3, 0.37, 0.5]
+  it('여러 색상각과 채도의 모든 단계를 결과물 문자열로 쓴 값이 sRGB 범위 안이다', () => {
+    const hues = Array.from({ length: 72 }, (_, index) => index * 5)
+    const chromas = [0, 0.012, 0.03, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.37, 0.5]
 
     const colors = hues.flatMap(hue => chromas.flatMap(chroma => getColors(createPalette(hue, chroma))))
-    const outOfGamut = colors.filter(color => !isInSrgbGamut(color))
+    const outOfGamut = colors.map(toWrittenColor).filter(color => !isInSrgbGamut(color))
 
-    expect(colors).toHaveLength(24 * 8 * 11)
+    expect(colors).toHaveLength(72 * 11 * 11)
     expect(outOfGamut).toEqual([])
+  })
+
+  it('단계 값은 결과물에 쓰는 격자 값 그대로라 문자열로 썼다가 읽어도 같다 (PAL-01)', () => {
+    const palette = createPalette(25, 0.2)
+
+    const colors = getColors(palette)
+
+    expect(colors).toEqual(colors.map(toWrittenColor))
   })
 })
 
@@ -104,12 +117,12 @@ describe('createPalettes (PAL-01~05, SEM-02)', () => {
     expect(palettes.brand).toEqual(createPalette(brand.h, brand.c))
   })
 
-  it('neutral은 입력 색의 H와 계수 없는 C 0.012로 만든다', () => {
+  it('neutral은 입력 색의 H(소수 첫째 자리)와 계수 없는 C 0.012로 만든다', () => {
     const brand = hexToOklch('#2563eb')
 
     const palettes = createPalettes(normalizeInput(GENERAL_INPUT))
 
-    expect(getColors(palettes.neutral)).toEqual(PALETTE_STEPS.map(step => ({ l: SPEC_LIGHTNESS[step], c: 0.012, h: brand.h })))
+    expect(getColors(palettes.neutral)).toEqual(PALETTE_STEPS.map(step => ({ l: SPEC_LIGHTNESS[step], c: 0.012, h: Number(brand.h.toFixed(1)) })))
   })
 
   it.each([
@@ -136,13 +149,13 @@ describe('createPalettes (PAL-01~05, SEM-02)', () => {
     '#808080',
     '#000000',
     '#ffffff',
-  ])('%s finance 입력의 모든 팔레트 모든 단계가 sRGB 범위 안이다', brandColor => {
+  ])('%s finance 입력의 모든 팔레트 모든 단계를 결과물 문자열로 쓴 값이 sRGB 범위 안이다', brandColor => {
     const palettes = createPalettes(normalizeInput({ ...FINANCE_INPUT, brandColor }))
 
     const colors = getPaletteList(palettes).flatMap(getColors)
 
     expect(colors).toHaveLength(6 * 11)
-    expect(colors.filter(color => !isInSrgbGamut(color))).toEqual([])
+    expect(colors.map(toWrittenColor).filter(color => !isInSrgbGamut(color))).toEqual([])
   })
 
   it.each(['#808080', '#000000', '#ffffff', '#7f7f80'])('무채색 입력 %s이면 brand와 neutral 모두 C = 0, H = 0이다 (PAL-05)', brandColor => {

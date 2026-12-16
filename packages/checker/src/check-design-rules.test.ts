@@ -1,12 +1,21 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import type { IConfig, IViolation, TRuleId } from './check-design-rules.mjs'
-import { checkSource, createDefaultConfig, globToRegExp, maskComments, parseArgs, parseConfig, RULE_IDS } from './check-design-rules.mjs'
+import {
+  checkSource,
+  createDefaultConfig,
+  formatHumanReport,
+  globToRegExp,
+  maskComments,
+  parseArgs,
+  parseConfig,
+  RULE_IDS,
+} from './check-design-rules.mjs'
 
 const SCRIPT_PATH = fileURLToPath(new URL('./check-design-rules.mjs', import.meta.url))
 const FIXTURES_PATH = fileURLToPath(new URL('../fixtures/', import.meta.url))
@@ -308,6 +317,17 @@ describe('DS007 포커스 표시 (CHK-03)', () => {
     ['focus:outline-none focus-visible:outline-2', []],
     ['outline-hidden', [['DS007', 'outline-hidden']]],
     ['outline-none focus:ring-2', [['DS007', 'outline-none']]],
+    ['outline-none focus-visible:ring-0', [['DS007', 'outline-none']]],
+    ['outline-none focus-visible:ring-offset-2', [['DS007', 'outline-none']]],
+    ['outline-none focus-visible:ring-offset-2 focus-visible:ring-offset-background', [['DS007', 'outline-none']]],
+    ['outline-none focus-visible:ring-transparent', [['DS007', 'outline-none']]],
+    ['outline-none focus-visible:outline-0', [['DS007', 'outline-none']]],
+    ['outline-none focus-visible:outline-transparent', [['DS007', 'outline-none']]],
+    ['outline-none focus-visible:outline-offset-2', [['DS007', 'outline-none']]],
+    ['outline-none focus-visible:ring-inset', [['DS007', 'outline-none']]],
+    ['outline-none focus-visible:ring-2 focus-visible:ring-offset-2', []],
+    ['outline-none focus-visible:ring', []],
+    ['outline-none focus-visible:outline-2 focus-visible:outline-offset-2', []],
   ])('한 묶음이 %s면 결과는 %j다', (classes, expected) => {
     const result = check(`<button className='${classes}' />`)
 
@@ -318,6 +338,221 @@ describe('DS007 포커스 표시 (CHK-03)', () => {
     const result = check(`<button className={cn('outline-none', isActive && 'focus-visible:ring-2')} />`)
 
     expect(result).toEqual([])
+  })
+})
+
+describe('주석으로 볼지 가리기 (CHK-02)', () => {
+  it.each([
+    ['JSX 글자의 닫히지 않은 /*', '<p>Include src/* files</p>\n<div className="bg-red-500" />'],
+    ['JSX 글자의 URL //', '<p>See https://x.io <b className="bg-red-500">x</b></p>'],
+    ['정규식 리터럴 안의 //', 'u.replace(/^https?:\\/\\//,\'\'); <i className="bg-red-500"/>'],
+    ['정규식 문자 집합 안의 /', "const re = /[/]+/; <i className='bg-red-500'/>"],
+    ['JSX 글자의 백틱 하나', "<p>Press ` to open</p>\n{/* <div className='bg-blue-500' /> */}\n<i className='bg-red-500'/>"],
+  ])('%s는 주석이 아니어서 뒤의 클래스를 가리지 않고, 진짜 주석은 그대로 가린다', (_label, source) => {
+    const result = check(source)
+
+    expect(result).toEqual([['DS001', 'bg-red-500']])
+  })
+
+  it('나눗셈 기호와 닫는 태그의 /는 정규식으로 읽지 않는다', () => {
+    const source = "const half = total / 2 // 반\n<p>a/b</p><i className='bg-red-500'/>"
+
+    const result = check(source)
+
+    expect(result).toEqual([['DS001', 'bg-red-500']])
+  })
+
+  it('닫힌 /* */ 주석과 줄 끝 // 주석은 여전히 검사하지 않는다', () => {
+    const source = "/* <i className='bg-red-500'/> */ x // <b className='bg-red-500'/>\n<u className='bg-blue-500'/>"
+
+    const result = check(source)
+
+    expect(result).toEqual([['DS001', 'bg-blue-500']])
+  })
+
+  it('BOM으로 시작하는 파일도 1행 열 번호가 BOM 없는 파일과 같다', () => {
+    const source = '<div className="bg-red-500" />'
+
+    const [withBom] = checkSource(`﻿${source}`, 'src/a.tsx', fixtureConfig())
+    const [withoutBom] = checkSource(source, 'src/a.tsx', fixtureConfig())
+
+    expect(withBom).toMatchObject({ line: 1, column: 17 })
+    expect(withBom).toEqual(withoutBom)
+  })
+})
+
+describe('합성 임의 값과 URL (CHK-03 DS002, CHK-04)', () => {
+  it.each([
+    ['border-[1px_solid_red]', 'DS002'],
+    ['bg-[image:linear-gradient(red,blue)]', 'DS002'],
+    ['shadow-[0_0_4px_rebeccapurple]', 'DS002'],
+    ['[border:1px_solid_tan]', 'DS002'],
+    ['outline-[2px_dashed_Navy]', 'DS002'],
+    ["bg-[url('http://x/#fff')]", 'DS004'],
+    ['bg-[url(/img/red.png)]', 'DS004'],
+    ['grid-cols-[repeat(2,minmax(0,1fr))]', 'DS004'],
+    ['grid-cols-[red_tan]', 'DS004'],
+    ["[grid-template-areas:'red_tan']", 'DS004'],
+    ['w-[calc(tan(45deg)*10px)]', 'DS004'],
+    ['bg-[var(--red)]', 'DS004'],
+    ["content-['red']", 'DS004'],
+    ["font-['Navy_Sans']", 'DS004'],
+    ['text-[length:var(--tan)]', 'DS004'],
+  ])('%s는 %s로 판정한다', (className, rule) => {
+    const result = check(`<div className="${className}" />`)
+
+    expect(result).toEqual([[rule, className]])
+  })
+
+  it.each([
+    ['text-shadow-red-500', 'DS001'],
+    ['dark:text-shadow-sky-400/50', 'DS001'],
+    ['text-shadow-brand', 'DS003'],
+  ])('%s는 text-shadow 색 유틸리티라 %s로 판정한다', (className, rule) => {
+    const result = check(`<div className='${className}' />`)
+
+    expect(result).toEqual([[rule, className]])
+  })
+
+  it('text-shadow 크기 유틸리티와 text-shadow 토큰 색은 위반이 아니다', () => {
+    const result = check(`<div className='text-shadow-2xs text-shadow-lg text-shadow-none text-shadow-lg/20 text-shadow-primary' />`)
+
+    expect(result).toEqual([])
+  })
+})
+
+describe('사람용 출력의 제어 문자 (CHK-05, SEC-11)', () => {
+  it('file과 value의 제어 문자를 \\xNN으로 바꿔 터미널에 그대로 내보내지 않는다', () => {
+    const violation: IViolation = {
+      rule: 'DS003',
+      severity: 'error',
+      file: 'src/\u001b]0;x\u0007a.tsx',
+      line: 1,
+      column: 1,
+      value: 'bg-x\u001b[2J\u009b',
+      message: 'm',
+    }
+
+    const output = formatHumanReport([violation], 1)
+
+    expect(output).not.toMatch(/[\u0000-\u0009\u000b-\u001f\u007f-\u009f]/)
+    expect(output.split('\n')[0]).toBe('src/\\x1b]0;x\\x07a.tsx:1:1  error  DS003  bg-x\\x1b[2J\\x9b — m')
+  })
+
+  it('--json 출력은 JSON 문자열 이스케이프라 제어 문자가 그대로 나가지 않는다', () => {
+    const root = createProject({ 'design-rules.json': JSON.stringify({ tokens: ['primary'] }), 'src/a.tsx': `<div className='bg-x\u001b[2J' />\n` })
+
+    const result = runChecker(['--cwd', root, '--json'])
+
+    expect(result.stdout).not.toContain('\u001b')
+    expect(result.stdout).toContain('\\u001b')
+  })
+})
+
+describe('악의적 입력의 실행 시간 (CHK-07, SEC-11)', () => {
+  const measure = (run: () => void) => {
+    const start = performance.now()
+    run()
+    return performance.now() - start
+  }
+
+  it.each([
+    ['짝 없는 className={ 5만 개', '<div className={'.repeat(50000)],
+    ['짝 없는 cn( 5만 개', 'cn('.repeat(50000)],
+    ['짝 없는 style={{ 5만 개', '<div style={{'.repeat(50000)],
+    ['겹겹이 닫힌 className={ 2만 개', `${"<a className={x('bg-red-500', ".repeat(20000)}${')}'.repeat(20000)}`],
+    ['닫히지 않은 템플릿 안의 className={ 5만 개', `<a className={\`${'<b className={'.repeat(50000)}`],
+    ['닫히지 않은 /* 5만 개', '/*'.repeat(50000)],
+    ['짝 없는 백틱과 ${ 5만 개', '`${'.repeat(50000)],
+    ['키가 5만 개인 style 객체', `<div style={{ ${'a: 1, '.repeat(50000)}}} />`],
+    ['한 줄에 이스케이프된 따옴표 5만 개', `<div className={cn(${"'\\".repeat(50000)})} />`],
+    ['한 줄에 닫히지 않는 정규식 5만 개', `x = ${'(/['.repeat(50000)}`],
+  ])('%s가 든 파일도 1초 안에 검사를 끝낸다', (_label, source) => {
+    const elapsed = measure(() => checkSource(source, 'src/a.tsx', fixtureConfig()))
+
+    expect(elapsed).toBeLessThan(1000)
+  })
+
+  it('짝 없는 className={ 뒤에 있는 닫힌 className의 위반은 그대로 보고한다', () => {
+    const source = `<div className={broken\n<b className={cn('bg-red-500')} />\n<i className='bg-blue-500' />`
+
+    const result = check(source)
+
+    expect(result).toEqual([
+      ['DS001', 'bg-red-500'],
+      ['DS001', 'bg-blue-500'],
+    ])
+  })
+
+  it("include에 '{a,b}'를 20번 이어 붙여 중괄호 확장이 상한을 넘으면 설정 형식 오류다", () => {
+    const result = parseConfig(JSON.stringify({ include: ['{a,b}'.repeat(20)] }))
+
+    expect(result).toEqual({ isValid: false, message: expect.stringContaining('중괄호') })
+  })
+
+  it('중괄호 확장이 상한을 넘는 설정이면 1초 안에 2로 끝난다', () => {
+    const root = createProject({ 'design-rules.json': JSON.stringify({ exclude: ['{a,b}'.repeat(20)] }), 'src/a.tsx': '' })
+
+    const start = performance.now()
+    const result = runChecker(['--cwd', root])
+
+    expect(performance.now() - start).toBeLessThan(1000)
+    expect(result.status).toBe(2)
+    expect(result.stderr).toContain('중괄호')
+  })
+
+  it('1 MiB를 넘는 파일은 검사하지 않고 stderr에 경고를 남긴다', () => {
+    const root = createProject({
+      'src/big.tsx': `<div className='bg-red-500' />\n${' '.repeat(1024 * 1024)}`,
+      'src/small.tsx': `<div className='bg-blue-500' />\n`,
+    })
+
+    const { status, report, stderr } = runJson(['--cwd', root])
+
+    expect(status).toBe(1)
+    expect(report.filesChecked).toBe(1)
+    expect(report.violations.map(violation => violation.file)).toEqual(['src/small.tsx'])
+    expect(stderr).toContain('src/big.tsx')
+    expect(stderr).toContain('1 MiB')
+  })
+})
+
+describe('파일 찾기 (CHK-01, CHK-07)', () => {
+  it('설정 파일에 $schema 키가 있어도 형식 오류가 아니다', () => {
+    const result = parseConfig(JSON.stringify({ $schema: './design-rules.schema.json', tokens: ['primary'] }))
+
+    expect(result).toEqual({ isValid: true, config: { ...createDefaultConfig(), tokens: ['primary'] } })
+  })
+
+  it('node_modules, .next, dist, build, .git 폴더는 include에 맞아도 검사하지 않는다', () => {
+    const violating = `<div className='bg-blue-500' />\n`
+    const root = createProject({
+      'design-rules.json': JSON.stringify({ include: ['**/*.tsx'] }),
+      'src/a.tsx': violating,
+      'node_modules/pkg/a.tsx': violating,
+      '.next/server/a.tsx': violating,
+      'dist/a.tsx': violating,
+      'build/a.tsx': violating,
+      '.git/a.tsx': violating,
+      'src/dist/a.tsx': violating,
+    })
+
+    const { report } = runJson(['--cwd', root])
+
+    expect(report.filesChecked).toBe(1)
+    expect(report.violations.map(violation => violation.file)).toEqual(['src/a.tsx'])
+  })
+
+  it('심볼릭 링크는 파일이든 폴더든 따라가지 않는다', () => {
+    const outside = createProject({ 'linked/a.tsx': `<div className='bg-blue-500' />\n` })
+    const root = createProject({ 'src/real.tsx': `<div className='bg-primary' />\n` })
+    symlinkSync(join(outside, 'linked'), join(root, 'src/linked-dir'), 'dir')
+    symlinkSync(join(outside, 'linked/a.tsx'), join(root, 'src/linked-file.tsx'), 'file')
+
+    const { report } = runJson(['--cwd', root])
+
+    expect(report.filesChecked).toBe(1)
+    expect(report.violations).toEqual([])
   })
 })
 

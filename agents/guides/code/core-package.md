@@ -73,8 +73,8 @@ const lines = Object.entries(tokens.light).map(([name, color]) => `  --${name}: 
 
 ## CORE-05. 숫자: 계산은 그대로, 반올림은 출력할 때 한 번
 
-- 계산 중에는 반올림하지 않는다. 결과물 문자열을 만들 때만 반올림한다(`PAL-01`).
-- 형식마다 형식 함수를 하나만 둔다: OKLCH는 `formatOklch`, 대비비는 `roundRatio`(소수 둘째 자리, `CON-05`). 다른 곳에서 `toFixed`를 직접 부르지 않는다.
+- 계산 중에는 반올림하지 않는다. 색을 결과물 값으로 맞추는 곳은 `PAL-01` "결과물 값으로 맞추기"가 정한 세 곳(팔레트 단계, 입력 색, 보정 후보)뿐이고 `quantizeOklch`·`quantizeOklchInSrgbGamut`만 쓴다.
+- 형식마다 형식 함수를 하나만 둔다: OKLCH는 `formatOklch`(`quantizeOklch`와 같은 규칙), 대비비는 `roundRatio`(소수 둘째 자리까지, 셋째 자리부터 버림, `CON-05`). 다른 곳에서 `toFixed`를 직접 부르지 않는다.
 - 형식 함수는 `-0`과 `-0.0`이 나오지 않게 정리한다. 채도가 0이면 색상각을 `0`으로 쓴다(`PAL-01`).
 - 스펙의 숫자는 이름 있는 상수로 두고 바로 위에 스펙 ID를 한 줄로 적는다([comments.md](comments.md) CMT-03).
 

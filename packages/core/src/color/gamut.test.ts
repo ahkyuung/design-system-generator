@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { clampChromaToSrgbGamut, isInSrgbGamut, isLinearSrgbInGamut } from './gamut'
-import { hexToOklch } from './oklch'
+import { clampChromaToSrgbGamut, isInSrgbGamut, isLinearSrgbInGamut, quantizeOklchInSrgbGamut } from './gamut'
+import { hexToOklch, quantizeOklch } from './oklch'
 
 const SEARCH_TOLERANCE = 0.0005
 
@@ -81,5 +81,50 @@ describe('clampChromaToSrgbGamut (PAL-04)', () => {
 
     expect(color).toEqual({ l: 0.62, c: 0.4, h: 150 })
     expect(clamped).not.toBe(color)
+  })
+})
+
+describe('quantizeOklchInSrgbGamut (PAL-01, PAL-04)', () => {
+  const isOnGrid = (color: { l: number; c: number; h: number }) => {
+    const quantized = quantizeOklch(color)
+    return quantized.l === color.l && quantized.c === color.c && quantized.h === color.h
+  }
+
+  it('반올림하면 C가 올라 범위를 넘는 색(finance red-100)은 격자 위에서 C를 내려 범위 안에 넣는다', () => {
+    const red100 = clampChromaToSrgbGamut({ l: 0.935, c: 0.044, h: 25 })
+
+    const fitted = quantizeOklchInSrgbGamut(red100)
+
+    expect(isInSrgbGamut(quantizeOklch(red100))).toBe(false)
+    expect(isInSrgbGamut(fitted)).toBe(true)
+    expect(isOnGrid(fitted)).toBe(true)
+    expect(fitted).toEqual({ l: 0.935, c: 0.032, h: 25 })
+  })
+
+  it('L 0~1, 색상각 5도, C 0~0.4의 모든 조합이 격자 위에 있고 sRGB 범위 안이다', () => {
+    const colors = Array.from({ length: 101 }, (_, l) =>
+      Array.from({ length: 72 }, (_, h) => Array.from({ length: 9 }, (_, c) => ({ l: l / 100, c: c * 0.05, h: h * 5 })))
+    ).flat(2)
+
+    const fitted = colors.map(quantizeOklchInSrgbGamut)
+
+    expect(fitted.filter(color => !isInSrgbGamut(color) || !isOnGrid(color))).toEqual([])
+  })
+
+  it('격자 위에 있고 범위 안인 색은 그대로 둔다', () => {
+    const color = { l: 0.546, c: 0.215, h: 262.9 }
+
+    const fitted = quantizeOklchInSrgbGamut(color)
+
+    expect(fitted).toEqual(color)
+    expect(fitted).not.toBe(color)
+  })
+
+  it('한 번 맞춘 색을 다시 맞춰도 같은 값이다', () => {
+    const once = quantizeOklchInSrgbGamut({ l: 0.62, c: 0.4, h: 150 })
+
+    const twice = quantizeOklchInSrgbGamut(once)
+
+    expect(twice).toEqual(once)
   })
 })

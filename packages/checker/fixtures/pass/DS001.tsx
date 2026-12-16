@@ -10,6 +10,7 @@ export function Card({ isActive }: { isActive: boolean }) {
       <span className={cn('bg-primary/90 text-primary-foreground', isActive && 'ring-2 ring-ring ring-offset-2 ring-offset-background')}>배지</span>
       <span className='bg-white text-black bg-transparent fill-current text-inherit shadow-sm divide-y divide-border'>허용 색</span>
       <a className='bg-linear-to-r from-primary via-accent to-secondary from-10% bg-cover bg-center text-sm/6 border-t-2 border-x'>그라디언트</a>
+      <p className='text-shadow-lg text-shadow-primary/50'>See https://example.com, src/* files</p>
     </div>
   )
 }

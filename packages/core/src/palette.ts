@@ -1,5 +1,5 @@
 import type { IOklch } from './color/color.interface'
-import { clampChromaToSrgbGamut } from './color/gamut'
+import { quantizeOklchInSrgbGamut } from './color/gamut'
 import { hexToOklch, isAchromatic } from './color/oklch'
 import type { INormalizedInput } from './input'
 import type { TDomainPaletteName, TPaletteStep } from './palette.constant'
@@ -18,7 +18,7 @@ export interface ICreatePaletteOptions {
 export const createPalette = (hue: number, chroma: number, options: ICreatePaletteOptions = {}): TPalette => {
   const createStep = (step: TPaletteStep): IOklch => {
     const stepChroma = options.flatChroma ? chroma : chroma * STEP_CHROMA_FACTOR[step]
-    return clampChromaToSrgbGamut({ l: STEP_LIGHTNESS[step], c: stepChroma, h: hue })
+    return quantizeOklchInSrgbGamut({ l: STEP_LIGHTNESS[step], c: stepChroma, h: hue })
   }
   return {
     50: createStep(50),

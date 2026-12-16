@@ -56,6 +56,8 @@ error 등급 쌍이 미달이면 보정한다. warn 등급은 보정하지 않�
 
 `passed`는 `fail`이 하나도 없을 때만 `true`다. `warn`은 `passed`에 영향을 주지 않는다.
 
+판정은 **결과물에 쓰는 값**으로 한다. 토큰은 만들 때 이미 결과물 격자 값이고(`PAL-01` 양자화), 보정 후보도 양자화한 뒤 범위를 맞추고 판정한다. 그래서 `theme.css` 값을 다시 읽어 잰 대비가 `pass`·`adjusted`이면 기준 이상, `warn`·`fail`이면 기준 미만이다.
+
 ## CON-05. 리포트 형식
 
 ```ts
@@ -64,13 +66,13 @@ interface IContrastCheckResult {
   background: TTokenName
   mode: 'light' | 'dark'
   required: number      // 4.5 | 3.0
-  ratio: number         // 보정 후 최종값, 소수 둘째 자리
+  ratio: number         // 보정 후 최종값, 소수 셋째 자리부터 버림 (아래 표기 규칙)
   status: 'pass' | 'adjusted' | 'warn' | 'fail'
   adjusted: boolean
   adjustedToken?: TTokenName   // adjusted일 때 필수
   from?: string                // formatOklch, adjusted일 때 필수
   to?: string                  // formatOklch, adjusted일 때 필수
-  initialRatio?: number        // adjusted 또는 fail일 때
+  initialRatio?: number        // adjusted 또는 fail일 때, ratio와 같은 표기 규칙
 }
 
 interface IContrastReport {
@@ -78,6 +80,8 @@ interface IContrastReport {
   checks: IContrastCheckResult[] // CON-02 표 순서 → mode(light, dark) 순서로 고정
 }
 ```
+
+**대비 표기 규칙**: `ratio`·`initialRatio`는 소수 둘째 자리까지 쓰고 셋째 자리부터 **버린다**(`roundRatio`). 반올림하면 4.497 미달이 `4.5`로 보여 `fail`과 모순된다. 버리면 표시 값은 실제 값 이하이고, 기준(4.5, 3.0)이 소수 둘째 자리 안이므로 `표시 값 ≥ 기준`과 `pass·adjusted`가 항상 일치한다. 판정은 표시 값이 아니라 실제 값으로 한다.
 
 ## CON-06. 함수와 테스트 가능성
 
@@ -96,6 +100,8 @@ checkAndAdjust(tokens: ITokenSet, pairs?: readonly IContrastPair[]): { tokens: I
 - `border/background` 미달 → `warn`, `passed`는 그대로
 - 보정 불가능 쌍 주입 → `fail`, `passed: false`
 - 같은 입력 두 번 → 리포트 완전히 동일 (`P-01`)
+- 결과물(`theme.css`) 값을 다시 읽어 잰 대비가 리포트 상태와 일치하고, 결과물 색이 모두 sRGB 범위 안 (17 간격 격자 브랜드색 4096개 × finance kr·global)
+- 실패한 대비 4.497 → 표시 `4.49`
 
 ## E2E 시나리오
 

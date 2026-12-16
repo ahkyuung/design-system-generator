@@ -1,5 +1,6 @@
 import type { IOklch } from './color/color.interface'
 import { getContrastRatio } from './color/contrast'
+import { quantizeOklchInSrgbGamut } from './color/gamut'
 import { hexToOklch } from './color/oklch'
 import type { INormalizedInput } from './input'
 import { DEFAULT_PRICE_CONVENTION, RADIUS_VALUES } from './input'
@@ -46,7 +47,8 @@ export const createTokens = (palettes: Readonly<TPaletteSet>, input: Readonly<IN
     green: palettes.green ?? createDomainPalette('green'),
     blue: palettes.blue ?? createDomainPalette('blue'),
   }
-  const primary = hexToOklch(input.brandColor)
+  // 대비 판정·보정이 결과물과 같은 값으로 이뤄지게 입력 색도 결과물 정밀도로 맞춤 (CON-04)
+  const primary = quantizeOklchInSrgbGamut(hexToOklch(input.brandColor))
   const primaryForeground = selectPrimaryForeground(primary, sourcePalettes.neutral[950])
 
   const resolveColor = (source: TColorSource): IOklch => {

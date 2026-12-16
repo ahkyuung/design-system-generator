@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatOklch, hexToOklch, hexToRgb, isAchromatic, linearToSrgb, oklchToHex, oklchToOklab, rgbToHex, srgbToLinear } from './oklch'
+import {
+  formatOklch,
+  hexToOklch,
+  hexToRgb,
+  isAchromatic,
+  linearToSrgb,
+  oklchToHex,
+  oklchToOklab,
+  quantizeOklch,
+  rgbToHex,
+  srgbToLinear,
+} from './oklch'
 
 const ROUND_TRIP_COLORS = [
   '#000000',
@@ -190,6 +201,66 @@ describe('formatOklch (PAL-01)', () => {
     const formatted = formatOklch({ l: 1.0000001, c: 0, h: 0 })
 
     expect(formatted).toBe('oklch(1 0 0)')
+  })
+})
+
+describe('quantizeOklch (PAL-01)', () => {
+  const GRID_COLORS = Array.from({ length: 16 ** 3 }, (_, index) => {
+    const channels = [Math.floor(index / 256), Math.floor(index / 16) % 16, index % 16].map(value => (value * 17).toString(16).padStart(2, '0'))
+    return hexToOklch(`#${channels.join('')}`)
+  })
+  const EDGE_COLORS = [
+    { l: 0.5461497233, c: 0.2152077481, h: 262.8809171409 },
+    { l: 0.6, c: 0.00049, h: 250 },
+    { l: 0.5, c: 0.1, h: 359.96 },
+    { l: 0.5, c: 0.1, h: -0.01 },
+    { l: -0.0001, c: 0, h: 0 },
+    { l: 1.0000001, c: 0, h: 0 },
+    { l: 0.935, c: 0.0325, h: 25 },
+    { l: 0.0005, c: 0.0005, h: 0.05 },
+  ]
+
+  it('17 간격 격자 4096색과 경계값을 양자화해 formatOklch로 쓰면 양자화하지 않고 쓴 것과 같다', () => {
+    const mismatched = [...GRID_COLORS, ...EDGE_COLORS].filter(color => formatOklch(quantizeOklch(color)) !== formatOklch(color))
+
+    expect(mismatched).toEqual([])
+  })
+
+  it('양자화한 값을 다시 양자화해도 같은 값이다', () => {
+    const changed = [...GRID_COLORS, ...EDGE_COLORS].map(quantizeOklch).filter(color => {
+      const again = quantizeOklch(color)
+      return again.l !== color.l || again.c !== color.c || again.h !== color.h
+    })
+
+    expect(changed).toEqual([])
+  })
+
+  it('양자화한 값은 formatOklch 문자열을 다시 읽은 값과 같다', () => {
+    const color = { l: 0.5461497233, c: 0.2152077481, h: 262.8809171409 }
+
+    const quantized = quantizeOklch(color)
+
+    expect(quantized).toEqual({ l: 0.546, c: 0.215, h: 262.9 })
+  })
+
+  it.each([
+    [
+      { l: 0.6, c: 0.00049, h: 250 },
+      { l: 0.6, c: 0, h: 0 },
+    ],
+    [
+      { l: 0.5, c: 0.1, h: 359.96 },
+      { l: 0.5, c: 0.1, h: 0 },
+    ],
+    [
+      { l: -0, c: -0, h: -0 },
+      { l: 0, c: 0, h: 0 },
+    ],
+  ])('%j이면 formatOklch와 같은 규칙으로 %j가 된다', (color, expected) => {
+    const quantized = quantizeOklch(color)
+
+    expect(Object.is(quantized.l, -0) || Object.is(quantized.c, -0) || Object.is(quantized.h, -0)).toBe(false)
+    expect(quantized).toEqual(expected)
   })
 })
 

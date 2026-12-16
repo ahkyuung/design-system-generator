@@ -2,7 +2,8 @@ import { describe, expect, expectTypeOf, it } from 'vitest'
 
 import type { IOklch } from './color/color.interface'
 import { getContrastRatio } from './color/contrast'
-import { hexToOklch } from './color/oklch'
+import { quantizeOklchInSrgbGamut } from './color/gamut'
+import { formatOklch, hexToOklch } from './color/oklch'
 import type { INormalizedInput } from './input'
 import { normalizeInput } from './input'
 import type { TPalette } from './palette'
@@ -13,8 +14,8 @@ import type { TCoreTokenName, TFinanceTokenName, TMode, TStatus, TTokenName } fr
 import { CORE_TOKEN_SOURCES, FINANCE_TOKEN_NAMES, PRICE_TOKEN_SOURCES, STATUS_TOKEN_SOURCES } from './tokens.constant'
 import type { IModeColorSources } from './tokens.interface'
 
-// 상수가 스펙과 어긋나면 잡히도록 스펙 표를 표기 그대로 옮겨 적음
-// 표기: B = brand, N = neutral, R = red, A = amber, G = green, U = blue. 'input' = 입력 색 그대로, 'white|N-950' = 둘 중 primary와 대비가 높은 쪽
+// 스펙 표를 상수에서 가져오지 않고 스펙 표기 그대로 옮겨 적음. 상수가 스펙과 어긋나면 여기서 잡힘
+// 표기: B = brand, N = neutral, R = red, A = amber, G = green, U = blue. 'input' = 입력 색을 결과물 값(PAL-01 격자, sRGB 범위 안)으로 맞춘 것, 'white|N-950' = 둘 중 primary와 대비가 높은 쪽
 type TSpecSource = string
 type TSpecRow = readonly [light: TSpecSource, dark: TSpecSource]
 
@@ -95,13 +96,15 @@ const SAMPLE_INPUTS = [
 
 const createTokensFor = (input: INormalizedInput) => createTokens(createPalettes(input), input)
 
+const toInputTokenColor = (hex: string) => quantizeOklchInSrgbGamut(hexToOklch(hex))
+
 const resolveSpecSource = (source: TSpecSource, input: INormalizedInput): IOklch => {
   const palettes = createPalettes(input)
   const neutral950 = palettes.neutral[950]
   if (source === 'white') return WHITE
-  if (source === 'input') return hexToOklch(input.brandColor)
+  if (source === 'input') return toInputTokenColor(input.brandColor)
   if (source === 'white|N-950') {
-    const primary = hexToOklch(input.brandColor)
+    const primary = toInputTokenColor(input.brandColor)
     return getContrastRatio(WHITE, primary) >= getContrastRatio(neutral950, primary) ? WHITE : neutral950
   }
   const [initial, step] = source.split('-')
@@ -178,12 +181,31 @@ describe('createTokens 기본 의미 토큰 (SEM-01)', () => {
     expect(Object.keys(tokens[mode])).toEqual(SPEC_CORE_NAMES)
   })
 
-  it.each(['#2563eb', '#facc15', '#808080', '#ffffff', '#000000'])('%s이면 primary는 light·dark 모두 입력 색 그대로다', brandColor => {
+  it.each([
+    '#2563eb',
+    '#facc15',
+    '#808080',
+    '#ffffff',
+    '#000000',
+  ])('%s이면 primary는 light·dark 모두 입력 색을 반올림해 쓴 값 그대로다', brandColor => {
     const input = normalizeInput({ brandColor, name: 'acme-bank' })
 
     const tokens = createTokensFor(input)
 
-    expect([tokens.light.primary, tokens.dark.primary]).toEqual([hexToOklch(brandColor), hexToOklch(brandColor)])
+    expect([formatOklch(tokens.light.primary), formatOklch(tokens.dark.primary)]).toEqual([
+      formatOklch(hexToOklch(brandColor)),
+      formatOklch(hexToOklch(brandColor)),
+    ])
+    expect(tokens.light.primary).toEqual(toInputTokenColor(brandColor))
+  })
+
+  it('#ff0000처럼 반올림하면 C가 올라 sRGB 범위를 넘는 입력 색은 primary의 C를 격자 한 칸 내린다 (PAL-04)', () => {
+    const input = normalizeInput({ brandColor: '#ff0000', name: 'acme-bank' })
+
+    const tokens = createTokensFor(input)
+
+    expect(formatOklch(hexToOklch('#ff0000'))).toBe('oklch(0.628 0.258 29.2)')
+    expect(formatOklch(tokens.light.primary)).toBe('oklch(0.628 0.257 29.2)')
   })
 
   it.each([
@@ -311,7 +333,7 @@ describe('createTokens 결정성과 순수성 (P-01, CORE-01)', () => {
 
     expect(input).toEqual(FINANCE_KR_INPUT)
     expect(palettes).toEqual(createPalettes(FINANCE_KR_INPUT))
-    expect(tokens.light.primary).toEqual(hexToOklch('#2563eb'))
+    expect(tokens.light.primary).toEqual(toInputTokenColor('#2563eb'))
   })
 
   it('결과 색은 팔레트 색과 같은 객체를 공유하지 않는다', () => {

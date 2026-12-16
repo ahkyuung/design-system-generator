@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
+import { parseOklch, readThemeCssColors } from './__fixtures__/outputColors'
 import type { IOklch } from './color/color.interface'
 import { getContrastRatio } from './color/contrast'
-import { clampChromaToSrgbGamut, isInSrgbGamut } from './color/gamut'
+import { isInSrgbGamut, quantizeOklchInSrgbGamut } from './color/gamut'
 import { formatOklch, hexToOklch } from './color/oklch'
 import { checkAndAdjust, roundRatio } from './contrast-checks'
 import { ADJUST_L_STEP, CONTRAST_PAIRS, MAX_L_SHIFT } from './contrast-checks.constant'
 import type { IContrastCheckResult, IContrastPair } from './contrast-checks.interface'
+import { generate } from './generate'
 import type { INormalizedInput } from './input'
 import { normalizeInput } from './input'
+import { THEME_CSS_PATH } from './outputs/outputs.constant'
 import { createPalettes } from './palette'
 import type { ITokenSet, TModeTokens } from './tokens'
 import { createTokens } from './tokens'
@@ -84,6 +87,44 @@ const SWEEP_BRAND_COLORS = [
 
 const createTokensFor = (input: INormalizedInput) => createTokens(createPalettes(input), input)
 
+/** 결과물 테마 CSS에 쓰인 문자열을 다시 읽은 색. 대비·범위 판정은 내부 값이 아니라 이 값으로 확인함 */
+const toWrittenColor = (color: IOklch) => parseOklch(formatOklch(color))
+
+/** 채널마다 0, 17, …, 255 (16단계) */
+const GRID_BRAND_COLORS = Array.from({ length: 16 ** 3 }, (_, index) => {
+  const channels = [Math.floor(index / 256), Math.floor(index / 16) % 16, index % 16].map(value => (value * 17).toString(16).padStart(2, '0'))
+  return `#${channels.join('')}`
+})
+
+const readWrittenTokens = (input: unknown) => {
+  const result = generate(input)
+  const css = result.files.find(file => file.path === THEME_CSS_PATH)?.content
+  if (css === undefined) throw new Error('theme.css가 없습니다')
+  return { report: result.report, written: readThemeCssColors(css) }
+}
+
+const findWrittenValueProblems = (input: { brandColor: string; domain: string; priceConvention?: string }) => {
+  const { report, written } = readWrittenTokens({ ...input, name: 'acme-bank' })
+  const label = `${input.brandColor} ${input.domain} ${input.priceConvention ?? ''}`
+  const contrastProblems = report.checks.flatMap(check => {
+    const foreground = written[check.mode][check.foreground]
+    const background = written[check.mode][check.background]
+    if (!foreground || !background) return [`${label} ${check.foreground}/${check.background} ${check.mode} 값 없음`]
+    const ratio = getContrastRatio(foreground, background)
+    const isPassing = check.status === 'pass' || check.status === 'adjusted'
+    const where = `${label} ${check.foreground}/${check.background} ${check.mode} ${check.status} ${ratio}`
+    if (isPassing !== ratio >= check.required) return [where]
+    if (check.ratio > ratio || ratio - check.ratio >= 0.01) return [`${where} 표시 ${check.ratio}`]
+    return []
+  })
+  const gamutProblems = MODES.flatMap(mode =>
+    Object.entries(written[mode])
+      .filter(([, color]) => !isInSrgbGamut(color))
+      .map(([name, color]) => `${label} ${mode} ${name} ${formatOklch(color)}`)
+  )
+  return { contrastProblems, gamutProblems }
+}
+
 const createInput = (brandColor: string, domain: 'general' | 'finance', priceConvention?: 'kr' | 'global') =>
   normalizeInput({ brandColor, name: 'acme-bank', domain, ...(priceConvention ? { priceConvention } : {}) })
 
@@ -145,9 +186,13 @@ describe('roundRatio (CON-05)', () => {
     [21, 21],
     [4.54222, 4.54],
     [4.5049, 4.5],
-    [3.998476, 4],
+    [4.5, 4.5],
+    [4.497, 4.49],
+    [4.4999999, 4.49],
+    [3.998476, 3.99],
+    [2.9999, 2.99],
     [1, 1],
-  ])('%d이면 소수 둘째 자리로 반올림해 %d다', (ratio, expected) => {
+  ])('%d이면 소수 셋째 자리부터 버려 %d다', (ratio, expected) => {
     const rounded = roundRatio(ratio)
 
     expect(rounded).toBe(expected)
@@ -176,7 +221,7 @@ describe('checkAndAdjust 리포트 형식 (CON-02, CON-05)', () => {
     expect(report.checks).toHaveLength(48)
   })
 
-  it('ratio는 최종 토큰의 대비비를 소수 둘째 자리로 반올림한 값이다', () => {
+  it('ratio는 최종 토큰의 대비비에서 소수 셋째 자리부터 버린 값이다', () => {
     const tokens = createTokensFor(FINANCE_GLOBAL_INPUT)
 
     const result = checkAndAdjust(tokens)
@@ -185,7 +230,9 @@ describe('checkAndAdjust 리포트 형식 (CON-02, CON-05)', () => {
       const foreground = getColor(result.tokens, check.mode, check.foreground)
       const background = getColor(result.tokens, check.mode, check.background)
       if (!foreground || !background) throw new Error('토큰이 없습니다')
-      expect(check.ratio).toBe(Number(getContrastRatio(foreground, background).toFixed(2)))
+      const ratio = getContrastRatio(foreground, background)
+      expect(check.ratio).toBeLessThanOrEqual(ratio)
+      expect(ratio - check.ratio).toBeLessThan(0.01)
     }
   })
 
@@ -231,7 +278,7 @@ describe('checkAndAdjust 보정 (CON-03)', () => {
     expect(check.status).toBe('adjusted')
     expect(check.adjusted).toBe(true)
     expect(check.adjustedToken).toBe('primary')
-    expect(check.from).toBe(formatOklch(hexToOklch('#ff0000')))
+    expect(check.from).toBe(formatOklch(quantizeOklchInSrgbGamut(hexToOklch('#ff0000'))))
     expect(check.to).toBe(formatOklch(adjusted.light.primary))
     expect(check.initialRatio).toBeLessThan(4.5)
     expect(check.ratio).toBeGreaterThanOrEqual(4.5)
@@ -252,8 +299,8 @@ describe('checkAndAdjust 보정 (CON-03)', () => {
     expect(steps).toBeGreaterThan(0)
     expect(steps).toBeCloseTo(Math.round(steps), 9)
     expect(moved.h).toBe(original.h)
-    expect(moved).toEqual(clampChromaToSrgbGamut({ l: moved.l, c: original.c, h: original.h }))
-    const previous = clampChromaToSrgbGamut({ l: moved.l - ADJUST_L_STEP, c: original.c, h: original.h })
+    expect(moved).toEqual(quantizeOklchInSrgbGamut({ l: moved.l, c: original.c, h: original.h }))
+    const previous = quantizeOklchInSrgbGamut({ l: moved.l - ADJUST_L_STEP, c: original.c, h: original.h })
     expect(getContrastRatio(counterpart, previous)).toBeLessThan(4.5)
     expect(getContrastRatio(counterpart, moved)).toBeGreaterThanOrEqual(4.5)
   })
@@ -439,6 +486,40 @@ describe('checkAndAdjust 대표 입력 (DONE-02 사전 확인)', () => {
   })
 })
 
+describe('checkAndAdjust 결과물 값 기준 판정 (CON-04, CON-05, PAL-04, P-03)', () => {
+  it.each([
+    '#338800',
+    '#667799',
+    '#cc5588',
+  ])('%s finance 결과의 theme.css 값으로 잰 pass·adjusted 대비가 기준 이상이다 (반올림 전 값으로만 통과하던 입력)', brandColor => {
+    const input = { brandColor, domain: 'finance', priceConvention: 'kr' }
+
+    const { contrastProblems } = findWrittenValueProblems(input)
+
+    expect(contrastProblems).toEqual([])
+  })
+
+  it('#000000 finance 결과의 theme.css 색이 모두 sRGB 범위 안이다 (반올림으로 C가 오르던 red-100)', () => {
+    const input = { brandColor: '#000000', domain: 'finance', priceConvention: 'kr' }
+
+    const { gamutProblems } = findWrittenValueProblems(input)
+
+    expect(gamutProblems).toEqual([])
+  })
+
+  it.each([
+    'kr',
+    'global',
+  ])(`17 간격 격자 브랜드색 ${GRID_BRAND_COLORS.length}개 × finance %s 결과물에서 대비 미달 통과와 범위 밖 색이 0건이다`, priceConvention => {
+    const inputs = GRID_BRAND_COLORS.map(brandColor => ({ brandColor, domain: 'finance', priceConvention }))
+
+    const problems = inputs.map(findWrittenValueProblems)
+
+    expect(problems.flatMap(problem => problem.contrastProblems)).toEqual([])
+    expect(problems.flatMap(problem => problem.gamutProblems)).toEqual([])
+  })
+})
+
 describe('checkAndAdjust 브랜드색 스윕 (CON-03, CON-04, P-03)', () => {
   it(`브랜드색 ${SWEEP_BRAND_COLORS.length}개 × 도메인·관례 3가지에서 결과가 상태 규칙을 지킨다`, () => {
     const results = SWEEP_INPUTS.map(input => ({ input, tokens: createTokensFor(input) })).map(({ input, tokens }) => ({
@@ -458,7 +539,7 @@ describe('checkAndAdjust 브랜드색 스윕 (CON-03, CON-04, P-03)', () => {
         const foreground = getColor(result.tokens, check.mode, check.foreground)
         const background = getColor(result.tokens, check.mode, check.background)
         if (!foreground || !background) throw new Error(`토큰이 없습니다: ${where}`)
-        const finalRatio = getContrastRatio(foreground, background)
+        const finalRatio = getContrastRatio(toWrittenColor(foreground), toWrittenColor(background))
         // error 쌍은 pass·adjusted이거나, 아니면 fail로 드러난다
         if (pair?.level === 'error') expect(['pass', 'adjusted', 'fail'], where).toContain(check.status)
         if (pair?.level === 'warn') expect(['pass', 'adjusted', 'warn'], where).toContain(check.status)
@@ -493,7 +574,7 @@ describe('checkAndAdjust 브랜드색 스윕 (CON-03, CON-04, P-03)', () => {
     expect(failed).toEqual([])
   })
 
-  it('보정한 뒤의 모든 토큰 색이 sRGB 범위 안이고, 옮긴 L은 원래 값에서 0.40 이내다', () => {
+  it('보정한 뒤의 모든 토큰 색을 결과물 문자열로 쓴 값이 sRGB 범위 안이고, 옮긴 L은 원래 값에서 0.40 이내다', () => {
     for (const input of SWEEP_INPUTS) {
       const tokens = createTokensFor(input)
 
@@ -503,7 +584,7 @@ describe('checkAndAdjust 브랜드색 스윕 (CON-03, CON-04, P-03)', () => {
         const where = `${input.brandColor} ${input.domain} ${mode} ${name}`
         const original = getColor(tokens, mode, name)
         if (!original) throw new Error(`토큰이 없습니다: ${where}`)
-        expect(isInSrgbGamut(color), where).toBe(true)
+        expect(isInSrgbGamut(toWrittenColor(color)), where).toBe(true)
         expect(Math.abs(color.l - original.l), where).toBeLessThanOrEqual(MAX_L_SHIFT + 1e-9)
       }
     }

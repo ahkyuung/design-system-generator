@@ -116,12 +116,17 @@ const roundForOutput = (value: number, digits: number): number => {
   return rounded === 0 ? 0 : rounded
 }
 
-export const formatOklch = (color: Readonly<IOklch>): string => {
+export const quantizeOklch = (color: Readonly<IOklch>): IOklch => {
   const l = roundForOutput(color.l, OKLCH_FORMAT_DIGITS.l)
   const c = roundForOutput(color.c, OKLCH_FORMAT_DIGITS.c)
   const roundedHue = roundForOutput(normalizeHue(color.h), OKLCH_FORMAT_DIGITS.h)
   // 채도가 없으면 색상각은 무의미. 반올림으로 360이 된 값은 0과 같은 각
   const h = c === 0 || roundedHue === DEGREES_PER_TURN ? 0 : roundedHue
+  return { l, c, h }
+}
+
+export const formatOklch = (color: Readonly<IOklch>): string => {
+  const { l, c, h } = quantizeOklch(color)
   return `oklch(${l} ${c} ${h})`
 }
 
