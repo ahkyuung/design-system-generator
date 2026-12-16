@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { parseEnv } from 'node:util'
 
-import { isLocalDatabaseUrl, toDatabaseUrl } from '../../apps/web/src/test/localDatabase'
+import { describeDatabaseHost, isLocalDatabaseUrl, toDatabaseUrl } from '../../apps/web/src/test/localDatabase'
 
 const ENV_FILE = new URL('../../.env.e2e', import.meta.url)
 
@@ -20,16 +20,8 @@ const readRequired = (values: Record<string, string | undefined>, name: string):
   return value
 }
 
-const toHost = (url: string): string => {
-  try {
-    return new URL(url).hostname
-  } catch {
-    return '(URL 형식이 아님)'
-  }
-}
-
 export const assertE2eDatabaseUrl = (url: string): void => {
-  if (!isLocalDatabaseUrl(url)) throw new Error(`E2E는 로컬 DB만 사용합니다. 현재 호스트: ${toHost(url)}`)
+  if (!isLocalDatabaseUrl(url)) throw new Error(`E2E는 로컬 DB만 사용합니다. 현재 호스트: ${describeDatabaseHost(url)}`)
 }
 
 /** DB 이름은 메인 프로세스가 정해 환경변수로 넘기고 워커·앱 서버가 물려받음 */

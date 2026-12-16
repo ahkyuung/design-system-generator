@@ -4,9 +4,10 @@ import type { LucideIcon } from 'lucide-react'
 import { CircleCheck, CircleX, TriangleAlert, Wrench } from 'lucide-react'
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { formatReportSummary } from '@/lib/contrastSummary'
 
 import { CHECK_STATUS_LABELS, MODE_LABELS } from '../report.constant'
-import { formatAdjustment, formatRatio, formatReportSummary, sortChecks } from '../report.util'
+import { formatAdjustment, formatRatio, sortChecks } from '../report.util'
 
 interface IContrastReportProps {
   report: IContrastReport

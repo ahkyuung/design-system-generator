@@ -11,9 +11,9 @@ export const GENERATOR_DEFAULT_VALUES = {
   radius: 'md',
 } as const satisfies TGeneratorFormValues
 
-const DOMAIN_LABELS = { general: '일반', finance: '금융' } as const satisfies Record<TDomain, string>
-const PRICE_CONVENTION_LABELS = { kr: '한국', global: '글로벌' } as const satisfies Record<TPriceConvention, string>
-const RADIUS_LABELS = { none: '없음', sm: '작게', md: '보통', lg: '크게' } as const satisfies Record<TRadius, string>
+export const DOMAIN_LABELS = { general: '일반', finance: '금융' } as const satisfies Record<TDomain, string>
+export const PRICE_CONVENTION_LABELS = { kr: '한국', global: '글로벌' } as const satisfies Record<TPriceConvention, string>
+export const RADIUS_LABELS = { none: '없음', sm: '작게', md: '보통', lg: '크게' } as const satisfies Record<TRadius, string>
 
 export const DOMAIN_OPTIONS: readonly IChoiceOption<TDomain>[] = DOMAINS.map(value => ({ value, label: DOMAIN_LABELS[value] }))
 export const PRICE_CONVENTION_OPTIONS: readonly IChoiceOption<TPriceConvention>[] = PRICE_CONVENTIONS.map(value => ({

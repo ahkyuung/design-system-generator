@@ -8,7 +8,7 @@
 - 구현: DB 이름은 `playwright.config.ts`가 처음 읽힐 때 `e2e/_support/env.ts`가 정해 `E2E_DATABASE_NAME`에 둔다(워커·앱 서버가 물려받는다). Playwright는 `webServer`를 `globalSetup`보다 먼저 띄우므로, 앱의 준비 확인 주소(`/`)는 DB를 쓰지 않고, 첫 테스트 전에 `e2e/_support/globalSetup.ts`가 DB를 만든다. 만들기·마이그레이션·지우기는 통합 테스트와 같은 `apps/web/src/test/testDatabase.ts`를 쓴다.
 
 ### 원격 DB 거부 (실행 전 차단)
-`globalSetup`은 `DATABASE_URL`의 호스트가 `localhost`, `127.0.0.1`, `::1` 중 하나가 아니면 **즉시 실패**한다. 메시지: `E2E는 로컬 DB만 사용합니다. 현재 호스트: <host>`. `.env.local`(Vercel에서 받은 값)이 섞여 들어오는 것을 막기 위해, E2E 설정은 `.env.local`을 읽지 않고 `.env.e2e`만 읽는다.
+`globalSetup`은 `DATABASE_URL`의 호스트가 `localhost`, `127.0.0.1`, `::1` 중 하나가 아니면 **즉시 실패**한다. 호스트는 pg가 실제로 붙는 대상으로 판단하며, `host`·`hostaddr`·`port` 쿼리 매개변수가 있는 주소는 로컬로 보지 않는다(`?host=`로 URL 호스트를 바꾸는 우회 차단, `apps/web/src/lib/databaseTarget.ts`). 메시지: `E2E는 로컬 DB만 사용합니다. 현재 호스트: <host>`(읽을 수 없으면 `(접속 대상을 읽을 수 없음)`). `.env.local`(Vercel에서 받은 값)이 섞여 들어오는 것을 막기 위해, E2E 설정은 `.env.local`을 읽지 않고 `.env.e2e`만 읽는다.
 
 ## 2. 데이터 준비: 자기가 만든 데이터만
 
@@ -18,6 +18,7 @@
   2. 준비 단계일 뿐이면: 픽스처 `createDesignSystem(input)` — API를 직접 호출해 ID를 받는다(화면을 거치지 않아 빠르다)
 - **이름 충돌 방지**: ID는 입력의 해시라서(`API-02`) 같은 입력이면 같은 ID다. 병렬 테스트가 서로의 데이터를 건드리지 않도록 픽스처가 이름에 워커·테스트 고유 값을 붙인다: `e2e-w<workerIndex>-<짧은 해시>`. 테스트에서 이름을 하드코딩하지 않는다.
 - 예외: "같은 입력 → 같은 ID" 자체를 검증하는 테스트는 고유 이름 하나를 만들어 그 안에서 두 번 요청한다.
+- 예외: API로 만들 수 없는 행(이전 생성기 주 버전으로 저장된 행, `E2E-GEN-16`)은 `e2e/_support/db.ts`의 `insertDesignSystemRow`로 그 테스트의 E2E DB에 직접 넣는다. 이름은 `uniqueName()`, ID는 그 이름에서 만든 16자 값이라 다른 테스트와 겹치지 않는다. 로컬 DB 가드를 같이 거친다.
 
 ## 3. 정리
 

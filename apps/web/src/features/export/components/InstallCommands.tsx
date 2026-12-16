@@ -17,7 +17,6 @@ export default function InstallCommands({ registry }: IInstallCommandsProps) {
   const { copy, lastCopy } = useCopyToClipboard()
 
   const commands = toInstallCommands(registry)
-  const copyStatus = lastCopy === null ? '' : formatCopyStatus(lastCopy.label, lastCopy.isCopied)
 
   return (
     <div className='flex flex-col gap-3'>
@@ -40,7 +39,7 @@ export default function InstallCommands({ registry }: IInstallCommandsProps) {
         ))}
       </ul>
       <p aria-live='polite' className='min-h-6 text-sm text-muted-foreground'>
-        {copyStatus}
+        {lastCopy === null ? null : <span key={lastCopy.sequence}>{formatCopyStatus(lastCopy.label, lastCopy.isCopied, 'command')}</span>}
       </p>
     </div>
   )

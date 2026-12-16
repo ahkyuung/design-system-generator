@@ -4,12 +4,13 @@ import type { INormalizedInput, IRegistry, IRegistryItem } from '@dsg/core'
 import { createDesignSystemId, GENERATOR_MAJOR, generate, REGISTRY_INDEX_FILE_NAME, toRegistryItemFileName, toRegistryItems } from '@dsg/core'
 
 import { toRegistryBaseUrl } from '@/lib/api/registryUrl'
+import type { Nullable } from '@/lib/types'
 
 import { getServerEnv } from '../env'
 import { sha256Hex } from '../hash'
 import { ApiError } from '../http/apiError'
 import { findDesignSystem, saveDesignSystem } from '../repositories/designSystemRepository'
-import type { ICreateDesignSystemResult, IDesignSystem } from './designSystem.interface'
+import type { ICreateDesignSystemResult, IDesignSystem, TDesignSystemPageData } from './designSystem.interface'
 
 const NOT_FOUND_MESSAGE = '디자인 시스템을 찾을 수 없습니다'
 const REGISTRY_ITEM_NOT_FOUND_MESSAGE = '레지스트리 항목을 찾을 수 없습니다'
@@ -22,13 +23,20 @@ export const createDesignSystem = async (input: Readonly<INormalizedInput>): Pro
   return { isCreated, designSystem: { id, result } }
 }
 
-export const loadDesignSystem = async (id: string): Promise<IDesignSystem> => {
+export const loadDesignSystemPageData = async (id: string): Promise<Nullable<TDesignSystemPageData>> => {
   const stored = await findDesignSystem(id)
-  if (!stored) throw new ApiError('NOT_FOUND', 404, NOT_FOUND_MESSAGE)
+  if (!stored) return null
   if (stored.generatorMajor !== GENERATOR_MAJOR) {
-    throw new ApiError('GENERATOR_VERSION_MISMATCH', 409, GENERATOR_VERSION_MISMATCH_MESSAGE)
+    return { isOutdated: true, input: stored.input, generatorMajor: stored.generatorMajor, message: GENERATOR_VERSION_MISMATCH_MESSAGE }
   }
-  return { id: stored.id, result: generate(stored.input) }
+  return { isOutdated: false, designSystem: { id: stored.id, result: generate(stored.input) } }
+}
+
+export const loadDesignSystem = async (id: string): Promise<IDesignSystem> => {
+  const data = await loadDesignSystemPageData(id)
+  if (data === null) throw new ApiError('NOT_FOUND', 404, NOT_FOUND_MESSAGE)
+  if (data.isOutdated) throw new ApiError('GENERATOR_VERSION_MISMATCH', 409, data.message)
+  return data.designSystem
 }
 
 export const loadRegistryDocument = async (id: string, fileName: string): Promise<IRegistry | IRegistryItem> => {

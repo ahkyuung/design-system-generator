@@ -22,6 +22,17 @@ const toStreamingRequest = (text: string) => {
   return new Request('http://localhost/api', init)
 }
 
+const toAbortedRequest = () => {
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('{"brandColor":'))
+      controller.error(new Error('aborted'))
+    },
+  })
+  const init: IStreamingRequestInit = { method: 'POST', body, duplex: 'half' }
+  return new Request('http://localhost/api', init)
+}
+
 const toJsonOfBytes = (byteLength: number) => JSON.stringify({ pad: 'x'.repeat(byteLength - '{"pad":""}'.length) })
 
 const catchApiError = async (run: () => unknown): Promise<ApiError> => {
@@ -66,6 +77,14 @@ describe('readJsonBody (API-09)', () => {
 
     expect(error.status).toBe(413)
     expect(request.bodyUsed).toBe(false)
+  })
+
+  it('클라이언트가 본문을 보내다 끊으면 400 INVALID_INPUT이다 (서버 오류로 남기지 않는다)', async () => {
+    const error = await catchApiError(() => readJsonBody(toAbortedRequest(), MAX_BODY_BYTES))
+
+    expect(error.code).toBe('INVALID_INPUT')
+    expect(error.status).toBe(400)
+    expect(error.message).toBe('요청 본문을 끝까지 받지 못했습니다')
   })
 
   it.each([

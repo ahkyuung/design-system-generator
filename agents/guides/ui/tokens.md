@@ -106,10 +106,10 @@
 
 검사: DS005(CSS 변수 주입은 통과), 타입 검사(키 형식), E2E-PRV-01(변수가 미리보기 밖으로 새지 않음), 래퍼가 하나뿐인지는 리뷰.
 
-**팔레트 견본(WEB-04)도 같은 조건으로 허용한다** (T8). 팔레트 단계(`brand-500` 등)는 토큰이 아니라서 토큰 유틸리티로 칠할 수 없다.
-- 위치: `apps/web/src/features/preview/components/PaletteSection.tsx`의 견본 칩 하나.
-- `style`에는 변수 하나(`{ '--swatch': <core가 만든 oklch 글자> }`)만 넣고, 색은 그 변수를 읽는 클래스(`bg-(--swatch)`)로 칠한다. 이 클래스는 색 리터럴이 없는 임의 값이라 DS004 경고 1건이 남는다.
-- 칩은 장식(`aria-hidden`)이고, 단계 이름·oklch·hex는 글자로 따로 보인다(E2E-PRV-04).
+**색 견본(팔레트 WEB-04, 입력 요약의 브랜드 색 WEB-02)도 같은 조건으로 허용한다** (T8). 팔레트 단계(`brand-500` 등)와 입력 브랜드 색은 토큰이 아니라서 토큰 유틸리티로 칠할 수 없다.
+- 위치: `apps/web/src/components/color-swatch.tsx`의 `ColorSwatch` 하나. 팔레트(`PaletteSection`)와 입력 요약(`InputSummary`)이 이 컴포넌트를 쓴다. 다른 곳에서 `style`로 색을 넣지 않는다.
+- `style`에는 변수 하나(`{ '--swatch': <core가 만든 oklch 글자 또는 INPUT-01로 정규화된 hex> }`)만 넣고, 색은 그 변수를 읽는 클래스(`bg-(--swatch)`)로 칠한다. 이 클래스는 색 리터럴이 없는 임의 값이라 DS004 경고 1건이 남는다.
+- 칩은 장식(`aria-hidden`)이고, 단계 이름·oklch·hex(입력 요약은 hex)는 글자로 따로 보인다(E2E-PRV-04, E2E-GEN-15).
 
 ## T-08. 다크 모드
 

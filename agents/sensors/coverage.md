@@ -23,8 +23,9 @@
 | `apps/web/src/features/preview/**`, `apps/web/src/components/domain/**` | `WEB-03`, `WEB-04`, `SEM-02`, `OUT-06` |
 | `apps/web/src/features/report/**` | `WEB-05` |
 | `apps/web/src/features/export/**` | `WEB-06` |
-| `apps/web/src/app/(generator)/**`, `apps/web/src/app/*.tsx`, `apps/web/src/components/ui/**`, `apps/web/src/lib/utils.ts`, `apps/web/src/lib/routes.ts`, `apps/web/src/lib/contrastSummary*` | `WEB-*` |
+| `apps/web/src/app/(generator)/**`, `apps/web/src/app/*.tsx`, `apps/web/src/components/ui/**`, `apps/web/src/components/color-swatch.tsx`, `apps/web/src/lib/utils.ts`, `apps/web/src/lib/routes.ts`, `apps/web/src/lib/contrastSummary*` | `WEB-*` |
 | `apps/web/src/lib/api/**` | `API-*`, `WEB-02` |
+| `apps/web/src/lib/databaseTarget.ts` | `API-*` (DB 연결 대상 판단: 앱 TLS 규칙, 마이그레이션·테스트·E2E DB 가드) |
 | `apps/web/src/app/layout.tsx`, `apps/web/src/app/globals.*`, `apps/web/design-rules.json`, `apps/web/postcss.config.mjs`, `apps/web/components.json` | `WEB-*` (화면 전체) |
 | `apps/web/vitest.config.ts`, `apps/web/vitest.integration.config.ts` | 없음 (단위·통합 테스트 설정) |
 | `e2e/_support/**`, `playwright.config.ts`, `e2e/tsconfig.json`, `.env.e2e` | 전체 E2E (`e2e/_support/`는 burn-in 3회) |
@@ -42,8 +43,8 @@
 | `CON-*` | `packages/core` contrast 테스트 | `E2E-RPT-01~04` |
 | `OUT-*` | `packages/core` generate·outputs 스냅샷 | `E2E-EXP-01~04` |
 | `CHK-*`, `DS*` | `packages/checker` fixture 테스트 | 없음 |
-| `API-*` | `apps/web` 단위(`*.test.ts`)·통합(`*.integration.test.ts`) 테스트, `packages/core` designSystemId·registry 테스트 | `E2E-REG-01~05` |
-| `WEB-*` | `apps/web` 순수 로직 단위 테스트(`features/**/*.util.test.ts`, `components/domain/domainComponents.test.ts`, `app/globals.test.ts`). 화면 동작은 E2E가 증명한다 | `E2E-GEN-10~13`, `E2E-A11Y-01~04` (+ 위 도메인별 E2E가 `WEB-01`~`WEB-06`을 함께 단언) |
+| `API-*` | `apps/web` 단위(`*.test.ts`)·통합(`*.integration.test.ts`) 테스트, `packages/core` designSystemId·registry 테스트 | `E2E-REG-01~06` |
+| `WEB-*` | `apps/web` 순수 로직 단위 테스트(`features/**/*.util.test.ts`, `features/generator/api/designSystemApi.test.ts`, `components/domain/domainComponents.test.ts`, `app/globals.test.ts`), `WEB-07`은 `src/test/designRules.test.ts`(checker를 자식 프로세스로 실행). 화면 동작은 E2E가 증명한다 | `E2E-GEN-10~20`, `E2E-EXP-05~06`, `E2E-PRV-06`, `E2E-A11Y-01~04` (+ 위 도메인별 E2E가 `WEB-01`~`WEB-06`을 함께 단언) |
 | `DEMO-*` | 없음 | 없음 (`yarn check:examples`) |
 
 ## 3. 빈 곳 찾기

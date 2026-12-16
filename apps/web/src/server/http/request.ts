@@ -12,6 +12,7 @@ export const MAX_BODY_BYTES = 2048
 
 const PAYLOAD_TOO_LARGE_MESSAGE = `요청 본문은 ${MAX_BODY_BYTES}바이트를 넘을 수 없습니다`
 const INVALID_JSON_MESSAGE = '요청 본문이 올바른 JSON이 아닙니다'
+const INCOMPLETE_BODY_MESSAGE = '요청 본문을 끝까지 받지 못했습니다'
 const INVALID_INPUT_MESSAGE = '입력값이 올바르지 않습니다'
 const INVALID_ID_MESSAGE = 'id는 16자의 16진수 소문자여야 합니다'
 const FORBIDDEN_ORIGIN_MESSAGE = '허용되지 않은 출처의 요청입니다'
@@ -20,13 +21,22 @@ const throwPayloadTooLarge = (): never => {
   throw new ApiError('PAYLOAD_TOO_LARGE', 413, PAYLOAD_TOO_LARGE_MESSAGE)
 }
 
+// 클라이언트가 보내다 끊으면 read()가 던지므로 서버 오류가 아니라 요청 오류로 처리
+const readChunk = async (reader: ReadableStreamDefaultReader<Uint8Array>): Promise<ReadableStreamReadResult<Uint8Array>> => {
+  try {
+    return await reader.read()
+  } catch {
+    throw new ApiError('INVALID_INPUT', 400, INCOMPLETE_BODY_MESSAGE)
+  }
+}
+
 const readBodyBytes = async (request: Request, maxBytes: number): Promise<Uint8Array> => {
   if (!request.body) return new Uint8Array()
   const reader = request.body.getReader()
   const chunks: Uint8Array[] = []
   let totalBytes = 0
   for (;;) {
-    const { done, value } = await reader.read()
+    const { done, value } = await readChunk(reader)
     if (done) break
     totalBytes += value.byteLength
     if (totalBytes > maxBytes) {

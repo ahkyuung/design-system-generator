@@ -60,7 +60,7 @@ interface IDesignSystemResponse {
 | 없음 | `404` |
 | `id` 형식이 아님(16자 16진수) | `400` |
 
-저장된 `generator_major`가 현재 주 버전과 다르면 `409`와 함께 "이 디자인 시스템은 이전 생성기 버전으로 만들어졌습니다. 같은 입력으로 다시 생성하세요"를 돌려준다. v0.1에는 이전 버전 생성기를 유지하지 않는다.
+저장된 `generator_major`가 현재 주 버전과 다르면 `409`와 함께 "이 디자인 시스템은 이전 생성기 버전으로 만들어졌습니다. 같은 입력으로 다시 생성하세요"를 돌려준다. v0.1에는 이전 버전 생성기를 유지하지 않는다. 레지스트리(`GET /registry/:id/:item`)도 같은 경우 같은 `409`다. 화면(`/design-systems/<id>`)은 오류 화면 대신 이 문구와 저장된 입력을 보여준다(`WEB-02`).
 
 ## API-05. shadcn 레지스트리
 
@@ -116,13 +116,20 @@ interface IErrorResponse {
 ## API-09. 요청 제한
 
 - 요청 본문 최대 2KB(2048바이트). 넘으면 `413`(`PAYLOAD_TOO_LARGE`). JSON 파싱 전에 검사한다: `Content-Length`가 넘으면 본문을 읽지 않고, 헤더가 없어도 읽은 바이트가 넘는 순간 멈춘다.
-- v0.1은 인증과 요청 수 제한이 없다. 공개 배포 전에 Vercel 방화벽 규칙이나 미들웨어로 추가할지 결정한다(README "한계"에 적음).
+- v0.1은 인증과 요청 수 제한이 없다. 코드로 제한하지 않고, Production 공개 전에 Vercel Firewall에 `POST /api/design-systems` 요청 수 제한 규칙을 건다(`docs/deploy.md` §4 확인 항목). README "한계"에 적는다.
+
+## API-10. 보안 헤더
+
+- 모든 경로(화면, API, 레지스트리)의 응답에 붙인다(`apps/web/next.config.ts` `headers()`): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Content-Security-Policy: frame-ancestors 'none'`(다른 사이트가 화면을 iframe에 넣지 못하게 한다).
+- 전체 CSP(`script-src` 등)는 v0.1 범위 밖이다. 이유는 [security-audit.md](../security-audit.md)에 적는다.
+- `API-08`의 CORS 헤더와 이름이 겹치지 않는다. 사전 요청(`OPTIONS`) 응답에도 함께 붙는다.
 
 ## 환경변수
 
 | 이름 | 쓰임 | 출처 |
 |---|---|---|
-| `DATABASE_URL` | Drizzle 연결 (Supabase 연결 풀러 주소) | Vercel 환경변수 |
+| `DATABASE_URL` | Drizzle 연결 (Supabase 연결 풀러 주소). 원격 주소는 검증하는 TLS 설정이 있어야 한다(`docs/deploy.md` §2-3) | Vercel 환경변수 |
+| `DATABASE_CA_CERT` | (선택) 원격 DB 서버 인증서를 검증할 CA PEM. 있으면 이 CA로만 검증한다 | Vercel 환경변수 |
 | `ALLOWED_ORIGINS` | `API-08` | Vercel 환경변수 |
 | `NEXT_PUBLIC_SITE_URL` | 레지스트리 URL 생성 | Vercel 환경변수 (Preview는 등록하지 않고 배포 주소로 채움, `toServerEnvInput`) |
 
@@ -133,7 +140,7 @@ interface IErrorResponse {
 
 | 무엇 | 어디 | 명령 |
 |---|---|---|
-| DONE-04 시나리오 1~5, 409, 허용 출처 저장 | `apps/web/src/app/**/route.integration.test.ts` (로컬 DB) | `yarn db:start && yarn workspace @dsg/web test:integration` |
+| DONE-04 시나리오 1~5, 409(조회·레지스트리·화면 데이터), 허용 출처 저장, 저장 열 | `apps/web/src/app/**/route.integration.test.ts`, `apps/web/src/server/services/*.integration.test.ts` (로컬 DB) | `yarn db:start && yarn workspace @dsg/web test:integration` |
 | ID 규칙·키 순서 무관 | `packages/core/src/designSystemId.test.ts`, `apps/web/src/server/hash.test.ts` | `yarn test` |
 | 출처 거절, 2KB, 오류 형식, 500에 내부 내용 없음 | `apps/web/src/app/**/route.test.ts`, `apps/web/src/server/http/*.test.ts` | `yarn test` |
 | 레지스트리 항목 스키마 (오프라인) | `packages/core/src/registry/registry.test.ts`, `apps/web/src/test/shadcnRegistrySchema.test.ts` | `yarn test` |
@@ -149,5 +156,6 @@ interface IErrorResponse {
 | `E2E-REG-03` | 레지스트리 항목 파일 내용 = 조회 API 응답의 같은 파일 내용 | API-05, P-01 | `e2e/registry/` |
 | `E2E-REG-04` | 조회·레지스트리 응답에 `Access-Control-Allow-Origin: *` | API-08 | `e2e/registry/` |
 | `E2E-REG-05` | 허용 목록 밖 출처로 생성 요청 → `403`, 허용 출처 → `201`/`200` | API-08 | `e2e/registry/` |
+| `E2E-REG-06` | 화면·조회 API·레지스트리·생성 API 사전 요청 응답 → `API-10` 보안 헤더 3종이 있고 `API-08` CORS 헤더도 그대로 | API-10, API-08 | `e2e/registry/` |
 
 상태 코드·오류 형식·ID 규칙(`DONE-04` 시나리오 1~4)은 E2E가 아니라 API 통합 테스트(Vitest + 로컬 DB)로 검증한다.

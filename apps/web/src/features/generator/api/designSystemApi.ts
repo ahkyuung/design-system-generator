@@ -7,10 +7,11 @@ import type { IApiErrorIssue } from '@/lib/api/designSystem.interface'
 import { API_ERROR_CODES } from '@/lib/api/designSystem.interface'
 
 import type { TGeneratorFormValues } from '../generator.interface'
+import { toCreateRequestBody } from '../generator.util'
 
 const DESIGN_SYSTEMS_PATH = '/api/design-systems'
 export const UNKNOWN_ERROR_MESSAGE = '디자인 시스템을 만들지 못했습니다. 잠시 후 다시 시도해 주세요'
-const NETWORK_ERROR_MESSAGE = '서버에 연결하지 못했습니다. 네트워크를 확인하고 다시 시도해 주세요'
+export const NETWORK_ERROR_MESSAGE = '서버에 연결하지 못했습니다. 네트워크를 확인하고 다시 시도해 주세요'
 
 const errorResponseSchema = z.object({
   error: z.object({
@@ -48,13 +49,13 @@ const readJson = async (response: Response): Promise<unknown> => {
   }
 }
 
-export const postDesignSystem = async (values: Readonly<TGeneratorFormValues>): Promise<ICreatedDesignSystem> => {
+export const postDesignSystem = async (values: Readonly<TGeneratorFormValues>, request: typeof fetch = fetch): Promise<ICreatedDesignSystem> => {
   let response: Response
   try {
-    response = await fetch(DESIGN_SYSTEMS_PATH, {
+    response = await request(DESIGN_SYSTEMS_PATH, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(values),
+      body: JSON.stringify(toCreateRequestBody(values)),
     })
   } catch {
     throw new DesignSystemRequestError(NETWORK_ERROR_MESSAGE)

@@ -1,5 +1,8 @@
+import { GENERATOR_MAJOR, normalizeInput } from '@dsg/core'
+
 import { describe, expect, it } from 'vitest'
 
+import { saveDesignSystem } from '@/server/repositories/designSystemRepository'
 import { SHADCN_REGISTRY_ITEM_SCHEMA, SHADCN_REGISTRY_SCHEMA, SHADCN_SCHEMA_REFS } from '@/test/__fixtures__/shadcnSchemas'
 import { callRegistryRoute, createForTest } from '@/test/integration/designSystemRoutes'
 import { validateJsonSchema } from '@/test/jsonSchema'
@@ -62,5 +65,22 @@ describe('GET /registry/:id/:item (DONE-04, API-05, API-06)', () => {
     const response = await callRegistryRoute('eeeeeeeeeeeeeeee', 'registry.json')
 
     expect(response.status).toBe(404)
+  })
+
+  it('저장된 생성기 주 버전이 지금과 다르면 409 GENERATOR_VERSION_MISMATCH다 (API-04)', async () => {
+    const id = '00000000000000bb'
+    await saveDesignSystem({ id, input: normalizeInput({ brandColor: '#111111', name: 'it-registry-old' }), generatorMajor: GENERATOR_MAJOR - 1 })
+
+    const responses = await Promise.all([callRegistryRoute(id, 'registry.json'), callRegistryRoute(id, 'theme.json')])
+
+    for (const response of responses) {
+      expect(response.status).toBe(409)
+      expect(await response.json()).toEqual({
+        error: {
+          code: 'GENERATOR_VERSION_MISMATCH',
+          message: '이 디자인 시스템은 이전 생성기 버전으로 만들어졌습니다. 같은 입력으로 다시 생성하세요',
+        },
+      })
+    }
   })
 })

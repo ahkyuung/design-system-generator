@@ -18,6 +18,11 @@ export const statusRegion = (page: Page) => page.getByRole('status')
 // Next.js 경로 알림 영역도 role=alert라 폼 안으로 범위를 좁힘
 export const formAlert = (page: Page) => page.getByRole('form', { name: '입력' }).getByRole('alert')
 
+export const inputSummary = (page: Page) => page.getByRole('region', { name: '입력 요약' })
+export const inputSummaryTerms = (page: Page) => inputSummary(page).getByRole('term')
+export const inputSummaryValues = (page: Page) => inputSummary(page).getByRole('definition')
+export const resultLink = (page: Page) => page.getByRole('link', { name: '결과 보기' })
+
 export const previewRegion = (page: Page, mode: TMode) => page.getByRole('region', { name: PREVIEW_REGION_NAMES[mode] })
 export const paletteSwatch = (page: Page, palette: string, step: number) => page.getByTestId(`palette-${palette}-${step}`)
 export const statusBadgeList = (page: Page, mode: TMode) => previewRegion(page, mode).getByRole('list', { name: '상태 배지' })

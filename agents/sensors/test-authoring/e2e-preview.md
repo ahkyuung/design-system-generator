@@ -16,7 +16,8 @@
 
 ## 필수 단언
 - **변수 범위**: 미리보기 래퍼의 계산된 CSS 변수(`getComputedStyle(el).getPropertyValue('--primary')`)가 생성된 토큰 값과 같다. 조회 API 응답(`IDesignSystemResponse`)에는 토큰이 없으므로, 같은 토큰을 담은 테마 레지스트리 항목 `/registry/<id>/theme.json`의 `cssVars.light`(`formatOklch` 값, `radius` 포함)와 비교한다(`e2e/_support/api.ts`의 `fetchThemeCssVars`). 다크 영역은 `cssVars.dark`와 비교.
-- **범위 누수 없음**: 미리보기 밖 요소(페이지 헤더)의 `--primary`는 생성 결과와 **다르다**(앱 자체 테마 유지).
+- **범위 누수 없음**: 미리보기 밖 요소(페이지 머리글, 문서 루트)의 테마 토큰 **전부**(테마 항목 `cssVars.light`·`dark`의 이름 합집합)가 결과가 없는 첫 화면(`/`)에서 읽은 같은 요소의 값과 같다(앱 자체 테마 유지). 기대값은 앱 자체 토큰이고, `--primary` 하나만 비교하지 않는다.
+- **쇼케이스(`E2E-PRV-06`)**: 라이트·다크 영역 각각 안에서 버튼 4종(`getByRole('button', { name: '기본' | '보조' | '외곽선' | '위험', exact: true })`), 카드 제목 `알림 받을 주소`, 입력 `getByRole('textbox', { name: '이메일' })`, 표 `getByRole('table', { name: '설정 예시' })`(머리글 포함 3행), 금융이면 `출금 금액` 입력과 `출금하기` 버튼. 일반이면 출금 예시가 없다(`toHaveCount(0)`). 목록은 web.md `WEB-03` "보여줄 것".
 - **팔레트 글자 표시**: 견본마다 단계 이름, `oklch(...)`, hex 글자가 보인다(색만 보여주지 않는다, `WEB-04`).
 - **도메인 컴포넌트**: 금융이면 상태 배지 5종과 가격 표시 3종(양수·음수·0)이 보이고, 가격 표시에 부호 글자(+/−)와 `sr-only` 설명(`상승`/`하락`/`변동 없음`)이 있다. 일반이면 둘 다 없다(`toHaveCount(0)`).
 - **관례 반영**: 한국 관례의 양수 가격 요소와 글로벌 관례의 양수 가격 요소의 계산된 `color`가 다르다. 기대 색은 각 결과의 테마 항목 `cssVars.light['price-up']`.

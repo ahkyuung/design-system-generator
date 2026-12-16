@@ -98,6 +98,34 @@ describe('toRegistryItems (API-05, API-06)', () => {
     }
   })
 
+  it('StatusBadge 항목만 npm 의존성 class-variance-authority를 적는다. 문자열 리터럴로 고정해 상수가 바뀌면 깨진다', () => {
+    const result = generate(FINANCE_KR_INPUT)
+
+    const { items } = toRegistryItems(result, BASE_URL)
+
+    const dependenciesBySlug = Object.fromEntries(items.map(entry => [entry.slug, entry.item.dependencies]))
+    expect(dependenciesBySlug).toEqual({
+      theme: undefined,
+      rules: undefined,
+      'status-badge': ['class-variance-authority'],
+      'price-text': undefined,
+    })
+  })
+
+  it('컴포넌트 항목의 파일 type은 registry:component, 테마·규칙 항목의 파일 type은 registry:file이다', () => {
+    const result = generate(FINANCE_KR_INPUT)
+
+    const { items } = toRegistryItems(result, BASE_URL)
+
+    const fileTypesBySlug = Object.fromEntries(items.map(entry => [entry.slug, [...new Set(entry.item.files.map(file => file.type))]]))
+    expect(fileTypesBySlug).toEqual({
+      theme: ['registry:file'],
+      rules: ['registry:file'],
+      'status-badge': ['registry:component'],
+      'price-text': ['registry:component'],
+    })
+  })
+
   it('인덱스는 항목 목록을 담되 $schema와 파일 내용을 뺀다', () => {
     const result = generate(GENERAL_INPUT)
 

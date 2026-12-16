@@ -11,8 +11,8 @@
 | [contrast.md](contrast.md) | `CON` | 대비 검증과 자동 보정 | `E2E-RPT-01~04` → e2e-report |
 | [outputs.md](outputs.md) | `OUT` | 생성 결과물 (테마 CSS, 규칙 문서, 컴포넌트) | `E2E-EXP-01~04` → e2e-export |
 | [checker.md](checker.md) | `CHK`, `DS` | 디자인 규칙 검사 스크립트 | 없음 (단위 테스트) |
-| [api.md](api.md) | `API` | 생성 API, 저장, shadcn 레지스트리 | `E2E-REG-01~05` → e2e-registry |
-| [web.md](web.md) | `WEB` | 생성기 화면 | `E2E-GEN-10~13`, `E2E-A11Y-01~04` → e2e-generator, e2e-a11y |
+| [api.md](api.md) | `API` | 생성 API, 저장, shadcn 레지스트리 | `E2E-REG-01~06` → e2e-registry |
+| [web.md](web.md) | `WEB` | 생성기 화면 | `E2E-GEN-10~20`, `E2E-EXP-05~06`, `E2E-PRV-06`, `E2E-A11Y-01~04` → e2e-generator, e2e-export, e2e-preview, e2e-a11y |
 | [demo.md](demo.md) | `DEMO` | 규칙 적용 전후 비교 데모 | 없음 (수동 절차) |
 
 각 파일의 "E2E 시나리오" 절은 **무엇을** 테스트할지, `agents/sensors/test-authoring/`은 **어떻게** 쓸지를 정한다.

@@ -13,6 +13,7 @@
 - **항목 내용 = 결과물**: 항목 안 파일 내용이 `GET /api/design-systems/<id>` 응답의 같은 경로 파일 `content`와 같다.
 - **공개 읽기**: 레지스트리와 조회 응답에 `Access-Control-Allow-Origin: *`.
 - **출처 제한**: 허용 목록 밖 `Origin` 헤더로 `POST /api/design-systems` → `403`. 허용 출처(`ALLOWED_ORIGINS`)로는 `201` 또는 `200`.
+- **보안 헤더(`E2E-REG-06`)**: 화면·조회·레지스트리·생성 사전 요청(`OPTIONS`) 응답 헤더가 `api.md` `API-10`의 3종을 담는다(`toMatchObject`, 헤더 이름은 소문자). 같은 응답의 CORS 헤더도 함께 단언해 두 설정이 서로 덮지 않는지 본다.
 
 ## 함정
 - shadcn CLI로 실제 설치(`npx shadcn add`)까지 하는 테스트는 E2E에 넣지 않는다. 외부 패키지 다운로드가 필요하고(`e2e-data.md` §4 위반) 느리다. 설치 확인은 데모(`DEMO`) 단계의 수동 절차로 한다.

@@ -1,8 +1,9 @@
-import type { TCheckStatus } from '@dsg/core'
+import type { INormalizedInput, TCheckStatus, TDesignSystemInput } from '@dsg/core'
 
-import { countCheckStatuses } from '@/lib/contrastSummary'
+import { formatReportSummary } from '@/lib/contrastSummary'
 
-import { GENERATOR_FIELD_NAMES } from './generator.constant'
+import { GENERATOR_DEFAULT_VALUES, GENERATOR_FIELD_NAMES } from './generator.constant'
+import type { TGeneratorFormValues } from './generator.interface'
 
 const HEX_DIGITS_6 = /^#[0-9a-f]{6}$/i
 const HEX_DIGITS_3 = /^#[0-9a-f]{3}$/i
@@ -22,9 +23,15 @@ export const toColorPickerValue = (value: string): string | null => {
   return null
 }
 
-export const formatGenerationStatus = (statuses: readonly TCheckStatus[]): string => {
-  const counts = countCheckStatuses(statuses.map(status => ({ status })))
-  return `생성 완료: 대비 검사 ${statuses.length}개 중 ${counts.pass}개 통과`
+export const formatGenerationStatus = (statuses: readonly TCheckStatus[]): string =>
+  `생성 완료: 대비 검사 ${formatReportSummary(statuses.map(status => ({ status })))}`
+
+export const toFormValues = (input: Readonly<INormalizedInput>): TGeneratorFormValues => ({ ...GENERATOR_DEFAULT_VALUES, ...input })
+
+export const toCreateRequestBody = (values: Readonly<TGeneratorFormValues>): TDesignSystemInput => {
+  if (values.domain !== 'general') return { ...values }
+  const { priceConvention: _hidden, ...rest } = values
+  return rest
 }
 
 export const isGeneratorFieldName = (path: string): path is (typeof GENERATOR_FIELD_NAMES)[number] =>

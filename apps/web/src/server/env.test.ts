@@ -1,8 +1,16 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { TEST_ALLOWED_ORIGIN, TEST_SITE_URL } from '@/test/testEnv'
 
 import { getServerEnv, toServerEnvInput } from './env'
 
 describe('getServerEnv (SRV-09)', () => {
+  beforeEach(() => {
+    vi.stubEnv('DATABASE_URL', 'postgres://postgres:postgres@localhost:54329/dsg_unit_tests_do_not_use_db')
+    vi.stubEnv('ALLOWED_ORIGINS', TEST_ALLOWED_ORIGIN)
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', TEST_SITE_URL)
+  })
+
   afterEach(() => {
     vi.unstubAllEnvs()
   })
@@ -27,6 +35,34 @@ describe('getServerEnv (SRV-09)', () => {
     vi.stubEnv('ALLOWED_ORIGINS', ' , ')
 
     expect(() => getServerEnv()).toThrow('ALLOWED_ORIGINS가 비어 있습니다')
+  })
+
+  it.each([
+    ['file:///etc/passwd'],
+    ['data:text/plain;hi'],
+    ['ftp://a.example'],
+  ])('ALLOWED_ORIGINS에 http(s)가 아닌 주소(%s)가 있으면 null 출처가 허용되지 않게 던진다', origin => {
+    vi.stubEnv('ALLOWED_ORIGINS', `https://a.example,${origin}`)
+
+    expect(() => getServerEnv()).toThrow('ALLOWED_ORIGINS의 항목은 http(s) 출처여야 합니다')
+  })
+
+  it.each([
+    ['쿼리', 'https://a.example/?x=1'],
+    ['해시', 'https://a.example/#top'],
+    ['사용자 정보', 'https://user:pw@a.example'],
+    ['http(s)가 아닌 스킴', 'ftp://a.example'],
+  ])('NEXT_PUBLIC_SITE_URL에 %s가 있으면 값을 넣지 않은 메시지로 던진다', (_label, siteUrl) => {
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', siteUrl)
+
+    expect(() => getServerEnv()).toThrow('NEXT_PUBLIC_SITE_URL은 쿼리·해시·사용자 정보가 없는 http(s) 주소여야 합니다')
+    expect(() => getServerEnv()).not.toThrow(/user:pw|x=1|#top/)
+  })
+
+  it('DATABASE_CA_CERT는 선택 값이고, 있으면 그대로 돌려준다', () => {
+    vi.stubEnv('DATABASE_CA_CERT', '-----BEGIN CERTIFICATE-----\nAA\n-----END CERTIFICATE-----')
+
+    expect(getServerEnv().DATABASE_CA_CERT).toBe('-----BEGIN CERTIFICATE-----\nAA\n-----END CERTIFICATE-----')
   })
 
   it('오류 메시지에 DATABASE_URL 값을 넣지 않는다 (SEC-09)', () => {

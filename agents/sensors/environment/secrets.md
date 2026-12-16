@@ -16,7 +16,8 @@
 | 이름 | 용도 | 없을 때 |
 |---|---|---|
 | `JEV_API_KEY` | 라우터 훅의 판정 모델 | 판정 없이 기준표만 주입, 세션 모델이 판단 |
-| `DATABASE_URL` | 앱 DB 연결 (Supabase 연결 풀러, 로컬은 `localhost:54329`) | 앱이 뜨지 않음 |
+| `DATABASE_URL` | 앱 DB 연결 (Supabase 연결 풀러, 로컬은 `localhost:54329`). 원격 주소는 `sslmode=require`/`verify-ca`/`verify-full`이거나 `DATABASE_CA_CERT`가 있어야 함 | 앱이 뜨지 않음. 원격인데 검증하는 TLS가 없으면 연결 전에 오류 |
+| `DATABASE_CA_CERT` | (선택, 비밀 아님: 공개 CA 인증서) 원격 DB 서버 인증서를 검증할 CA PEM. 있으면 주소의 TLS 매개변수 대신 이 CA로 검증. 앱과 원격 마이그레이션이 같이 씀 | 주소의 `sslmode`로 Node 기본 신뢰 저장소 검증 |
 | `ALLOWED_ORIGINS` | 생성 API 출처 제한 | 앱이 뜨지 않음. Vercel Preview에서는 배포 자신의 주소로 채움(아래) |
 | `NEXT_PUBLIC_SITE_URL` | 레지스트리 URL | 앱이 뜨지 않음. Vercel Preview에서는 배포 자신의 주소로 채움(아래) |
 | `PG_BIN` | (선택, 비밀 아님) `yarn db:start`가 쓸 Postgres 바이너리 폴더 | `PATH` → `/opt/homebrew/opt/postgresql@17/bin` 순서로 찾음 |
@@ -25,7 +26,8 @@
 | `DSG_REMOTE_MIGRATE_TARGET` | (사람 셸에서만) 원격 마이그레이션 대상 확인 값 `사용자@호스트` | 원격 `db:migrate` 거부(정상 상태) |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | (사람 셸에서만, 비밀) `tools/preview-check.mjs`가 보호된 Preview에 붙일 우회 값 | 보호된 Preview 점검이 `401` |
 
-- 앱의 세 값(`DATABASE_URL`, `ALLOWED_ORIGINS`, `NEXT_PUBLIC_SITE_URL`)은 요청을 처리할 때 `apps/web/src/server/env.ts`가 검증한다. 없으면 요청이 `500`이 된다(빌드는 된다).
+- 앱의 세 값(`DATABASE_URL`, `ALLOWED_ORIGINS`, `NEXT_PUBLIC_SITE_URL`)은 요청을 처리할 때 `apps/web/src/server/env.ts`가 검증한다. 없으면 요청이 `500`이 된다(빌드는 된다). `ALLOWED_ORIGINS` 항목은 http(s) 출처여야 하고(`file:`·`data:`처럼 출처가 `null`이 되는 값은 설정 오류), `NEXT_PUBLIC_SITE_URL`은 쿼리·해시·사용자 정보가 없는 http(s) 주소여야 한다(끝의 `/`는 뗀다).
+- DB TLS 규칙 전체는 [docs/deploy.md](../../../docs/deploy.md) §2-3 표.
 - Vercel Preview(`VERCEL_ENV=preview`)에서는 주소가 배포마다 달라 미리 적을 수 없으므로, `NEXT_PUBLIC_SITE_URL`이 없으면 `https://<VERCEL_BRANCH_URL>`(없으면 `<VERCEL_URL>`)을 쓰고 `ALLOWED_ORIGINS`에 두 주소를 더한다. Preview 환경에는 이 두 값을 등록하지 않는다. Production은 직접 등록한다([docs/deploy.md](../../../docs/deploy.md) §4-3).
 - `NEXT_PUBLIC_SITE_URL`은 빌드 때 값이 있으면 빌드 결과에 고정된다(실행 때 바꿔도 반영되지 않음). 바꾸면 다시 빌드·배포한다.
 - 예시 파일: `apps/web/.env.example`(로컬 DB 값, 비밀 없음, 커밋), 루트 `.env.e2e`(E2E, 비밀 없음, 커밋).

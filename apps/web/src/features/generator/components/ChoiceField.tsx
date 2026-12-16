@@ -13,9 +13,10 @@ interface IChoiceFieldProps {
   name: TChoiceFieldName
   legend: string
   options: readonly IChoiceOption<string>[]
+  onValueChange?: (value: string) => void
 }
 
-export default function ChoiceField({ name, legend, options }: IChoiceFieldProps) {
+export default function ChoiceField({ name, legend, options, onValueChange }: IChoiceFieldProps) {
   const { control } = useFormContext<TGeneratorFormValues>()
 
   const legendId = `${name}-legend`
@@ -32,7 +33,10 @@ export default function ChoiceField({ name, legend, options }: IChoiceFieldProps
           <RadioGroup
             aria-labelledby={legendId}
             value={field.value ?? ''}
-            onValueChange={field.onChange}
+            onValueChange={value => {
+              field.onChange(value)
+              onValueChange?.(value)
+            }}
             name={field.name}
             className='flex flex-wrap gap-x-4 gap-y-2'
           >

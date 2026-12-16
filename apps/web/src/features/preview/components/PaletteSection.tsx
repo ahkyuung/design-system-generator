@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react'
-
 import type { TPaletteSet } from '@dsg/core'
+
+import { ColorSwatch } from '@/components/color-swatch'
 
 import { toPaletteViews } from '../preview.util'
 
@@ -29,12 +29,7 @@ export default function PaletteSection({ palettes }: IPaletteSectionProps) {
           <ul aria-labelledby={`palette-${view.name}-title`} className='grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6'>
             {view.swatches.map(swatch => (
               <li key={swatch.step} data-testid={`palette-${view.name}-${swatch.step}`} className='flex min-w-0 flex-col gap-1'>
-                {/* 팔레트 단계는 토큰이 아니어서 CSS 변수 하나로 색을 주입함(DS004 경고 1건) */}
-                <span
-                  aria-hidden='true'
-                  className='block h-10 rounded-md border border-border bg-(--swatch)'
-                  style={{ '--swatch': swatch.oklch } as CSSProperties}
-                />
+                <ColorSwatch color={swatch.oklch} className='h-10' />
                 <span className='font-mono text-sm'>{swatch.step}</span>
                 <span className='font-mono text-xs wrap-break-word text-muted-foreground'>{swatch.oklch}</span>
                 <span className='font-mono text-xs text-muted-foreground'>{swatch.hex}</span>

@@ -2,9 +2,14 @@ import 'server-only'
 
 import { z } from 'zod'
 
-const TRAILING_SLASHES = /\/+$/
+import { normalizeSiteUrl } from '@/lib/api/registryUrl'
+
+const ORIGIN_PROTOCOLS = ['http:', 'https:']
 
 const isUrl = (value: string) => URL.canParse(value)
+
+// file:·data: 주소의 origin은 'null'이라 그대로 두면 Origin: null 요청(샌드박스 iframe 등)이 허용됨
+const isHttpOrigin = (value: string) => isUrl(value) && ORIGIN_PROTOCOLS.includes(new URL(value).protocol)
 
 const toOrigin = (value: string) => new URL(value).origin
 
@@ -19,12 +24,26 @@ const serverEnvSchema = z.object({
         .filter(origin => origin.length > 0)
     )
     .pipe(
-      z.array(z.string().refine(isUrl, 'ALLOWED_ORIGINS의 항목이 URL 형식이 아닙니다').transform(toOrigin)).min(1, 'ALLOWED_ORIGINS가 비어 있습니다')
+      z
+        .array(
+          z
+            .string()
+            .refine(isUrl, 'ALLOWED_ORIGINS의 항목이 URL 형식이 아닙니다')
+            .refine(isHttpOrigin, 'ALLOWED_ORIGINS의 항목은 http(s) 출처여야 합니다')
+            .transform(toOrigin)
+        )
+        .min(1, 'ALLOWED_ORIGINS가 비어 있습니다')
     ),
   NEXT_PUBLIC_SITE_URL: z
     .string({ error: 'NEXT_PUBLIC_SITE_URL이 없습니다' })
     .refine(isUrl, 'NEXT_PUBLIC_SITE_URL이 URL 형식이 아닙니다')
-    .transform(value => value.replace(TRAILING_SLASHES, '')),
+    .transform((value, context) => {
+      const normalized = normalizeSiteUrl(value)
+      if (normalized !== null) return normalized
+      context.addIssue({ code: 'custom', message: 'NEXT_PUBLIC_SITE_URL은 쿼리·해시·사용자 정보가 없는 http(s) 주소여야 합니다' })
+      return z.NEVER
+    }),
+  DATABASE_CA_CERT: z.string().optional(),
 })
 
 export type TServerEnv = z.output<typeof serverEnvSchema>
@@ -46,6 +65,7 @@ export const toServerEnvInput = (source: TEnvSource) => {
     DATABASE_URL: source.DATABASE_URL,
     ALLOWED_ORIGINS: originParts.length > 0 ? originParts.join(',') : undefined,
     NEXT_PUBLIC_SITE_URL: source.NEXT_PUBLIC_SITE_URL ?? previewOrigins[0],
+    DATABASE_CA_CERT: source.DATABASE_CA_CERT,
   }
 }
 
@@ -60,5 +80,6 @@ export const getServerEnv = (): TServerEnv =>
       VERCEL_ENV: process.env.VERCEL_ENV,
       VERCEL_URL: process.env.VERCEL_URL,
       VERCEL_BRANCH_URL: process.env.VERCEL_BRANCH_URL,
+      DATABASE_CA_CERT: process.env.DATABASE_CA_CERT,
     })
   )

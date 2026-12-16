@@ -1,3 +1,5 @@
+import type { INormalizedInput } from '@dsg/core'
+
 import { fileURLToPath } from 'node:url'
 import { drizzle } from 'drizzle-orm/node-postgres'
 import { migrate } from 'drizzle-orm/node-postgres/migrator'
@@ -48,4 +50,26 @@ export const createTestDatabase = async (adminUrl: string, databaseName: string)
   }
   await database.$client.end()
   return { databaseUrl, drop }
+}
+
+export interface ITestDesignSystemRow {
+  id: string
+  input: INormalizedInput
+  generatorMajor: number
+}
+
+// 이전 주 버전 행은 API로 만들 수 없어 직접 삽입
+export const insertTestDesignSystemRow = async (databaseUrl: string, row: ITestDesignSystemRow): Promise<void> => {
+  assertLocalDatabaseUrl(databaseUrl)
+  const client = new Client({ connectionString: databaseUrl })
+  await client.connect()
+  try {
+    await client.query('INSERT INTO design_systems (id, input, generator_major) VALUES ($1, $2, $3)', [
+      row.id,
+      JSON.stringify(row.input),
+      row.generatorMajor,
+    ])
+  } finally {
+    await client.end()
+  }
 }

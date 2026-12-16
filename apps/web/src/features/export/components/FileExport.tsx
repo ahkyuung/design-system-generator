@@ -19,7 +19,6 @@ export default function FileExport({ files }: IFileExportProps) {
   const { copy, lastCopy } = useCopyToClipboard()
 
   const [firstFile] = files
-  const copyStatus = lastCopy === null ? '' : formatCopyStatus(lastCopy.label, lastCopy.isCopied)
 
   if (firstFile === undefined) return null
 
@@ -52,8 +51,9 @@ export default function FileExport({ files }: IFileExportProps) {
           </TabsContent>
         ))}
       </Tabs>
+      {/* 같은 문구도 다시 읽히도록 복사할 때마다 글자 노드 교체 */}
       <p aria-live='polite' className='min-h-6 text-sm text-muted-foreground'>
-        {copyStatus}
+        {lastCopy === null ? null : <span key={lastCopy.sequence}>{formatCopyStatus(lastCopy.label, lastCopy.isCopied, 'file')}</span>}
       </p>
     </div>
   )

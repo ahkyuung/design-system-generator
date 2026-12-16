@@ -1,12 +1,19 @@
 import { createDesignSystemId, GENERATOR_VERSION, generate, normalizeInput } from '@dsg/core'
 
+import { sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 
 import type { IDesignSystemResponse } from '@/lib/api/designSystem.interface'
+import { getDb } from '@/server/db/client'
 import { sha256Hex } from '@/server/hash'
 import { findDesignSystem } from '@/server/repositories/designSystemRepository'
 import { callCreateRoute } from '@/test/integration/designSystemRoutes'
 import { TEST_ALLOWED_ORIGIN, TEST_FOREIGN_ORIGIN, TEST_SITE_URL } from '@/test/testEnv'
+
+const countRowsNamed = async (name: string): Promise<number> => {
+  const result = await getDb().execute<{ count: number }>(sql`SELECT count(*)::int AS count FROM design_systems WHERE input->>'name' = ${name}`)
+  return result.rows[0]?.count ?? -1
+}
 
 // 테스트마다 다른 name을 써서 서로의 행을 건드리지 않음. DB는 실행마다 새로 만듦
 
@@ -62,6 +69,7 @@ describe('POST /api/design-systems (DONE-04, API-01~03)', () => {
         issues: [{ path: 'brandColor', message: 'brandColor는 #RRGGBB 또는 #RGB 형식이어야 합니다' }],
       },
     })
+    expect(await countRowsNamed('it-invalid')).toBe(0)
   })
 
   it('입력과 생성기 주 버전만 저장하고 결과물은 저장하지 않는다 (P-02, API-03)', async () => {
@@ -72,7 +80,24 @@ describe('POST /api/design-systems (DONE-04, API-01~03)', () => {
     const stored = await findDesignSystem(body.id)
     expect(stored?.input).toEqual({ brandColor: '#aabbcc', name: 'it-stored', domain: 'general', radius: 'md' })
     expect(stored?.generatorMajor).toBe(1)
-    expect(Object.keys(stored ?? {}).sort()).toEqual(['createdAt', 'generatorMajor', 'id', 'input'])
+  })
+
+  it('저장 테이블에는 id·입력·생성기 주 버전·생성 시각 열만 있다. 결과물·IP·User-Agent 열이 없다 (P-02, API-03)', async () => {
+    const result = await getDb().execute<{ column_name: string }>(
+      sql`SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'design_systems' ORDER BY column_name`
+    )
+
+    expect(result.rows.map(row => row.column_name)).toEqual(['created_at', 'generator_major', 'id', 'input'])
+  })
+
+  it('저장된 행 전체를 읽어도 입력 JSON 밖의 값이 없다 (P-02)', async () => {
+    const body: IDesignSystemResponse = await (await callCreateRoute({ brandColor: '#123456', name: 'it-stored-row' })).json()
+
+    const result = await getDb().execute<Record<string, unknown>>(sql`SELECT * FROM design_systems WHERE id = ${body.id}`)
+
+    expect(result.rows).toHaveLength(1)
+    expect(Object.keys(result.rows[0] ?? {}).sort()).toEqual(['created_at', 'generator_major', 'id', 'input'])
+    expect(result.rows[0]?.input).toEqual({ brandColor: '#123456', name: 'it-stored-row', domain: 'general', radius: 'md' })
   })
 
   it('허용 출처의 요청은 저장하고 그 출처의 CORS 헤더를 붙인다 (API-08)', async () => {

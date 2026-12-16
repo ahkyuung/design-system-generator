@@ -28,12 +28,23 @@
 - 변경 절차: 스키마 수정 → `yarn workspace @dsg/web db:generate`로 마이그레이션 SQL 생성(`apps/web/drizzle/`) → 생성된 SQL을 읽고 확인 → 로컬에 적용(`db:migrate`) → 테스트 → 커밋.
 - 생성된 마이그레이션 파일은 손으로 고치지 않는다. 잘못됐으면 스키마를 고치고 다시 생성한다.
 - 데이터를 지우거나 컬럼을 없애는 변경은 커밋 본문과 보고에 영향(몇 행, 되돌리는 법)을 적고 멈춘다.
+- 마이그레이션 연결도 앱과 같은 TLS 규칙을 쓴다(`toMigrationCredentials`). 로컬·원격 판단은 pg가 실제로 붙는 호스트로 하며 `host`·`hostaddr`·`port` 쿼리 매개변수가 있는 주소는 거부한다(테스트 DB 가드, E2E 환경 가드도 같음).
 - **원격(Preview·Production) 적용은 사람이 한다.** 에이전트는 `drizzle-kit push`·`migrate`를 원격 주소로 실행하지 않고, `DSG_REMOTE_MIGRATE_TARGET`을 설정하지 않는다. 사람의 절차는 [docs/deploy.md](../../../docs/deploy.md) §3(Preview 먼저, `drizzle.__drizzle_migrations` 기록이 남도록 `db:migrate`로 적용, SQL Editor 붙여넣기 금지).
 
 ## 3. 접근 계층
 
 - Drizzle 호출은 `apps/web/src/server/repositories/`에만 있다. 라우트 핸들러와 서비스는 저장소 함수를 부른다.
 - 서버리스 환경이므로 연결은 Supabase **연결 풀러** 주소(transaction mode, 포트 6543)를 쓴다. 트랜잭션 풀러 모드에서는 prepared statement를 쓸 수 없다. 드라이버는 `pg`(node-postgres, `drizzle-orm/node-postgres`)이고, node-postgres는 쿼리에 이름(`name`)을 줄 때만 prepared statement를 만든다. Drizzle은 `.prepare(name)`을 부를 때만 이름을 주므로 앱에서 `.prepare`를 쓰지 않는다([node-postgres 문서](https://node-postgres.com/features/queries#prepared-statements), `apps/web/src/server/db/client.ts`).
+- 연결 설정은 `apps/web/src/server/db/poolConfig.ts`의 `toPoolConfig` 한 곳에서 만든다(TLS 규칙은 [docs/deploy.md](../../../docs/deploy.md) §2-3). 풀 값과 근거:
+
+  | 값 | 설정 | 근거 |
+  |---|---|---|
+  | `max` | 3 | 함수 인스턴스 하나는 요청을 거의 하나씩 처리하고 요청마다 쿼리가 1개다. 인스턴스가 늘면 연결 수가 `인스턴스 수 × max`로 늘어 공유 풀러의 클라이언트 한도를 먼저 쓰므로 작게 둔다(pg 기본값 10) |
+  | `connectionTimeoutMillis` | 5000 | pg 기본값은 0(무한 대기)이다. 풀러가 응답하지 않으면 함수 제한 시간까지 매달리지 않고 5초 뒤 `500`으로 끝낸다 |
+  | `idleTimeoutMillis` | 5000 | 얼린(frozen) 함수 인스턴스가 쥔 유휴 연결이 풀러에서 오래 남지 않게 pg 기본값(10초)보다 짧게 둔다 |
+
+  값은 로컬 DB로만 확인했다. 실제 Supabase·Vercel 동시 실행에서의 적정값은 확인하지 못했다(docs/deploy.md §8).
+- 개발 서버(HMR)가 모듈을 다시 불러도 풀이 늘지 않게 풀은 `globalThis`에 하나만 둔다(`client.ts`).
 
 ## 4. 저장하는 것과 안 하는 것
 - 저장: 정규화된 입력, 생성기 주 버전, 생성 시각(`API-03`).

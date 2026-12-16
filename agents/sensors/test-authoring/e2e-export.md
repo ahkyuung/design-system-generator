@@ -20,7 +20,8 @@
 ## 필수 단언
 - **탭 목록**: 탭 이름 목록 = API 응답 `files[].path` (순서 포함). 일반 도메인이면 컴포넌트 두 파일이 없다.
 - **복사 내용**: 복사 버튼을 누른 뒤 클립보드 내용 = API 응답의 해당 파일 `content`와 **바이트 단위로 같다**(줄바꿈 포함). 화면에 보이는 코드 글자를 기대값으로 쓰지 않는다.
-- **복사 알림**: 상태 영역에 "복사됨"이 보인다.
+- **복사 알림**: 상태 영역에 "복사됨"이 보인다. 같은 항목을 다시 복사하면 첫 알림의 글자 노드가 문서에서 빠진다(다시 알림, `E2E-EXP-06`).
+- **복사 실패**: `page.addInitScript`로 `navigator.clipboard.writeText`가 거절되게 만든 뒤 "복사하지 못했습니다: <이름>. <직접 복사 안내>" 문구가 보인다(`E2E-EXP-05`). 문구는 web.md `WEB-06`과 `features/export/export.util.ts`.
 - **직접 복사 안내**: 연결 줄 예의 글자가 `@import "tailwindcss";` 줄바꿈 `@import "../styles/theme.css";`와 같다(OUT-02 사용 안내가 기대값). 금융이면 `class-variance-authority` 안내가 있고 일반이면 없다.
 - **설치 명령**: 클립보드 내용이 `npx shadcn@latest add <NEXT_PUBLIC_SITE_URL>/registry/<id>/<항목>.json` 형식이고, 항목은 `api.md` `API-05`의 목록 중 하나다.
 

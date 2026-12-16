@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | `SEC-01` | 입력 남용 | 색·이름·옵션에 임의 문자열 | `INPUT-01`~`04` 스키마, 서버에서 재검증(클라이언트 검증을 믿지 않음) | 잘못된 값 → `400` 테스트 |
 | `SEC-02` | 과대 요청 본문 | 큰 JSON으로 메모리·CPU 소모 | 본문 2KB 제한, `413` (`API-09`) | 2KB 초과 → `413` 테스트 |
-| `SEC-03` | 요청 폭주 | 인증·요청 수 제한 없음 | v0.1 미해결. 공개 배포 전 Vercel 방화벽 규칙 검토 | README "한계"에 기록되어 있는가 |
+| `SEC-03` | 요청 폭주 | 인증·요청 수 제한 없음 | 코드로는 막지 않는다. Production 공개 전 Vercel Firewall에 `POST /api/design-systems` 요청 수 제한 규칙(`docs/deploy.md` §4) | README "한계"에 기록되어 있는가, §4 확인 항목이 체크됐는가 |
 | `SEC-04` | CORS 오설정 | 생성 `POST`가 임의 출처에 열림 | `ALLOWED_ORIGINS` 밖 `Origin` → `403` (`API-08`). `GET`만 `*` | `E2E-REG-04`, `E2E-REG-05` |
 | `SEC-05` | 레지스트리 과다 노출 | `/registry/**`는 공개 읽기 | 응답에는 입력에서 재생성한 결과물만. 요청 IP, 내부 오류, 다른 항목의 데이터 없음 | 응답 본문에 입력 외 저장 데이터가 없는가 |
 | `SEC-06` | SQL 주입 (Drizzle 오용) | 원시 SQL 문자열 조립 | 쿼리는 Drizzle 빌더와 `sql` 템플릿의 매개변수 바인딩만. `sql.raw`, 문자열 연결 금지. DB 접근은 `server/repositories`만 | `sql.raw`와 `sql` 템플릿 안의 `${}` 보간을 `grep -rn`으로 찾아 하나씩 확인 |
@@ -16,6 +16,8 @@
 | `SEC-08` | 화면 XSS | 사용자 입력을 화면에 렌더링 | React 기본 이스케이프 유지. `dangerouslySetInnerHTML` 금지. 미리보기용 색은 검증된 값만 style에 | `grep -rn dangerouslySetInnerHTML apps/web/src` 결과 0건 |
 | `SEC-09` | 비밀 값 유출 | `DATABASE_URL` 등이 로그·응답·클라이언트 번들·커밋에 | [secrets.md](../sensors/environment/secrets.md). `NEXT_PUBLIC_` 접두사는 공개 값에만. `server-only` import. `500` 응답에 내부 오류 없음(`API-07`) | `git grep`으로 키 패턴, 번들에 서버 변수명이 없는가 |
 | `SEC-10` | 의존성 공급망 | 악성·취약 패키지 도입 | [dependencies.md](../sensors/environment/dependencies.md) 절차, `yarn npm audit --all --recursive`, 잠금 파일 변경 검토, CI는 `--immutable` | audit 출력, `yarn.lock` diff |
+| `SEC-12` | 화면 끼워 넣기·형식 추측 | 다른 사이트가 화면을 iframe에 넣음(클릭재킹), 브라우저가 응답 형식을 추측함 | `API-10` 보안 헤더 3종(`frame-ancestors 'none'`, `nosniff`, `strict-origin-when-cross-origin`). 전체 CSP는 v0.1 범위 밖: 화면에 사용자 HTML·외부 스크립트가 없고 `SEC-08`로 XSS 면이 작은 반면, Next.js 인라인 스크립트에 nonce가 필요해 모든 페이지가 동적 렌더링이 되는 비용이 크다 | `E2E-REG-06` |
+| `SEC-13` | DB 연결 가로채기 | 원격 DB에 TLS 없이 또는 인증서 검증 없이 연결 | `toPoolConfig`(`apps/web/src/server/db/poolConfig.ts`)가 원격 주소에 검증하는 TLS(`sslmode=require`/`verify-ca`/`verify-full` 또는 `DATABASE_CA_CERT`)를 요구하고 `no-verify`·`disable` 등은 거부. 로컬 판단은 pg가 실제로 붙는 주소(`?host=` 등 무시하지 않음)로 한다 | `poolConfig.test.ts`, `localDatabase.test.ts`, `docs/deploy.md` §2-3 |
 | `SEC-11` | 결과물을 받는 쪽의 위험 | 생성된 `check-design-rules.mjs`를 사용자가 실행함 | Node 내장 모듈만 사용(`CHK-07`), 네트워크·`child_process`·`eval` 없음, 읽기 전용 | 스크립트에 `import` 목록과 금지 API 검사 테스트 |
 
 ## 2. 체크리스트
@@ -28,6 +30,8 @@
 - [ ] `sql.raw`와 문자열로 만든 쿼리가 없다(`SEC-06`)
 - [ ] 입력값이 출력 파일에 들어가는 모든 지점이 `INPUT` 스키마 통과값만 쓴다(`SEC-07`)
 - [ ] `dangerouslySetInnerHTML`, `eval`, `new Function`이 없다(`SEC-08`)
+- [ ] 모든 경로 응답에 `API-10` 보안 헤더 3종이 있다(`SEC-12`)
+- [ ] 원격 DB 연결이 인증서를 검증하는 TLS다. `no-verify`·`disable`을 받아 주는 경로가 없다(`SEC-13`)
 - [ ] 소스·`.env.e2e`·테스트 fixture에 키 값이 없다(`SEC-09`)
 - [ ] `500` 응답에 스택·SQL이 없다(`SEC-09`)
 - [ ] `yarn npm audit --all --recursive`에 high 이상이 없거나 예외 사유가 기록돼 있다(`SEC-10`)

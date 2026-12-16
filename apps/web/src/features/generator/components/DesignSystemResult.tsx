@@ -7,6 +7,7 @@ import PaletteSection from '@/features/preview/components/PaletteSection'
 import PreviewSection from '@/features/preview/components/PreviewSection'
 import ContrastReport from '@/features/report/components/ContrastReport'
 
+import InputSummary from './InputSummary'
 import ResultNav from './ResultNav'
 
 interface IDesignSystemResultProps {
@@ -17,6 +18,7 @@ interface IDesignSystemResultProps {
 export default function DesignSystemResult({ result, registry }: IDesignSystemResultProps) {
   return (
     <div className='flex min-w-0 flex-col gap-10'>
+      <InputSummary input={result.input} generatorLabel={result.generatorVersion} />
       <ResultNav />
       <PreviewSection input={result.input} tokens={result.tokens} />
       <PaletteSection palettes={result.palettes} />

@@ -74,15 +74,26 @@ git push -u origin chore/t11-deploy     # Preview 배포를 볼 브랜치
 - 풀러 호스트는 리전으로 짐작해 만들 수 없다. 반드시 Connect 화면에서 복사한다.
 - 출처: [Connecting to your database](https://supabase.com/docs/guides/database/connecting-to-postgres).
 
-### 2-3. SSL (사람이 정할 것)
+### 2-3. TLS (앱과 마이그레이션이 강제한다)
 
-Supabase는 기본적으로 SSL 없는 연결도 받는다([SSL Enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)). 복사한 주소를 그대로 쓰면 `pg`는 SSL 없이 붙는다. Supabase가 권장하는 것은 `verify-full`(인증서·호스트 검증)이다.
+Supabase는 기본적으로 TLS 없는 연결도 받는다([SSL Enforcement](https://supabase.com/docs/guides/platform/ssl-enforcement)). 그래서 앱(`apps/web/src/server/db/poolConfig.ts`의 `toPoolConfig`)과 마이그레이션(`apps/web/drizzle.config.ts`)이 같은 규칙으로 원격 주소에 **인증서를 검증하는 TLS**를 요구한다. 규칙에 맞지 않으면 연결 전에 오류를 던지고, 메시지에는 주소·비밀번호가 나오지 않는다.
 
-- 이 저장소의 `pg-connection-string`(2.14)은 `sslmode=require`를 `verify-full`처럼 다룬다(인증서 검증). Supabase 인증서는 대시보드에서 내려받는 CA로 서명되므로, CA를 주지 않으면 검증이 실패할 수 있다(**확인 못 함**: 실제 Supabase에 붙어 보지 않았다).
-- 선택지:
-  1. `?sslmode=require`를 붙여 Preview에서 먼저 확인한다. 함수 로그에 인증서 오류(`self-signed certificate in certificate chain` 등)가 나오면 2나 3으로 간다.
-  2. `?sslmode=no-verify`: 암호화는 되지만 서버 인증서를 검증하지 않는다(중간자 공격을 막지 못함). **검증을 끄는 선택이므로 위험을 알고 사람이 정한다.**
-  3. CA 인증서를 앱 설정에 넣어 `verify-full`로 검증한다. 코드 변경이 필요하다(후속 작업, 지금은 없음).
+| 주소와 설정 | 결과 |
+|---|---|
+| 로컬 호스트(`localhost`, `127.0.0.1`, `::1`) | 그대로 연결 (TLS 없음 허용) |
+| 원격 + TLS 설정 없음 | **거부** |
+| 원격 + `?sslmode=require` / `verify-ca` / `verify-full` (또는 `?ssl=true`) | 그대로 연결. Node 기본 신뢰 저장소로 서버 인증서를 검증한다(이 저장소의 `pg-connection-string` 2.14는 세 값 모두 검증) |
+| 원격 + `DATABASE_CA_CERT`(PEM) | 주소의 TLS 매개변수를 빼고 `ssl: { ca, rejectUnauthorized: true }`로 연결. 이 CA로만 검증한다 |
+| 원격 + `sslmode=no-verify`·`disable`·`prefer`·`allow`, `ssl=0`·`false`, `uselibpqcompat`, `sslcert`·`sslkey`·`sslrootcert` | **거부** (CA가 있어도). 검증을 끄는 옵트인 환경변수는 없다 |
+| 같은 매개변수가 여러 번(`sslmode=require&sslmode=disable`) | 하나라도 검증하지 않는 값이면 **거부** (pg는 마지막 값을 쓴다) |
+| `?host=`·`?hostaddr=`·`?port=` 쿼리 매개변수 | **거부** (pg가 URL 호스트 대신 이 값으로 붙으므로 로컬 판단을 속일 수 있다) |
+
+고를 것:
+1. 먼저 주소 끝에 `?sslmode=verify-full`(또는 `require`)을 붙여 Preview에서 확인한다. 함수 로그에 인증서 오류(`self-signed certificate in certificate chain` 등)가 나오면 2로 간다.
+2. Supabase 대시보드(Database Settings → SSL Configuration)에서 CA 인증서를 내려받아 Vercel 환경변수 `DATABASE_CA_CERT`에 PEM 내용 그대로 넣는다(여러 줄 그대로, 또는 줄바꿈을 `\n`으로). 주소의 `sslmode`는 있어도 없어도 된다.
+
+- 마이그레이션(§3)도 같은 규칙이다. 셸에서 `DATABASE_URL`에 `sslmode`를 붙이거나 `DATABASE_CA_CERT`를 함께 export한다.
+- Supabase 인증서가 Node 기본 신뢰 저장소로 검증되는지는 **확인 못 함**(실제 Supabase에 붙어 보지 않았다). 1이 실패하면 2를 쓴다.
 
 **확인:** Preview용·Production용 각각 앱 주소(6543)와 마이그레이션 주소(5432)를 비밀번호 관리자에 적어 두었다. 저장소 안 파일에는 적지 않았다.
 
@@ -109,11 +120,12 @@ ls apps/web/drizzle/                         # 적용될 SQL 파일 확인 (지�
 read -rs 'DATABASE_URL?마이그레이션 주소: '; echo
 export DATABASE_URL
 export DSG_REMOTE_MIGRATE_TARGET='<사용자>@<호스트>'   # 예: Direct면 postgres@db.<project-ref>.supabase.co
+# 주소에 ?sslmode=verify-full 이 없으면 CA를 함께 넘긴다(§2-3): export DATABASE_CA_CERT="$(cat <내려받은 CA 파일>)"
 yarn workspace @dsg/web db:migrate
-unset DATABASE_URL DSG_REMOTE_MIGRATE_TARGET
+unset DATABASE_URL DSG_REMOTE_MIGRATE_TARGET DATABASE_CA_CERT
 ```
 
-거부되면 메시지가 이유를 말한다(확인 값 없음 / 사용자@호스트 불일치 / 터미널 아님). 메시지에는 호스트만 나오고 비밀번호·사용자 이름은 나오지 않는다.
+거부되면 메시지가 이유를 말한다(확인 값 없음 / 사용자@호스트 불일치 / 터미널 아님 / TLS 설정 없음·검증하지 않는 TLS). 메시지에는 호스트만 나오고 비밀번호·사용자 이름은 나오지 않는다.
 
 **확인 (Supabase SQL Editor, 읽기만):**
 
@@ -154,7 +166,8 @@ select column_name, data_type from information_schema.columns where table_name =
 
 | 이름 | Production | Preview | 종류 |
 |---|---|---|---|
-| `DATABASE_URL` | 운영 프로젝트 앱 주소(6543, §2-2) | Preview 프로젝트 앱 주소(6543) | **Secret** |
+| `DATABASE_URL` | 운영 프로젝트 앱 주소(6543, §2-2) + TLS(§2-3) | Preview 프로젝트 앱 주소(6543) + TLS | **Secret** |
+| `DATABASE_CA_CERT` | (§2-3의 2를 고를 때만) Supabase CA PEM | 같음 | Config (공개 인증서) |
 | `ALLOWED_ORIGINS` | `https://<운영 주소>` (쉼표로 여러 개) | **넣지 않는다** (아래) | Config |
 | `NEXT_PUBLIC_SITE_URL` | `https://<운영 주소>` | **넣지 않는다** (아래) | Config |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` | `1` | Config |
@@ -183,6 +196,11 @@ select column_name, data_type from information_schema.columns where table_name =
 - `chore/t11-deploy` 브랜치의 Preview 배포가 Ready다.
 - 빌드 로그: 설치 단계가 Yarn 4 출력(`➤ YN0000:` 형식)이고 `yarn install v1.`이 아니다. Node 24.x로 빌드된다.
 - 브라우저로 Preview 주소를 열면 생성기 화면이 보인다 → §7로 간다.
+
+### 4-6. Production 공개 전 확인
+
+- [ ] Production 공개 전 Vercel Firewall rate limit 규칙(POST /api/design-systems). 앱에는 요청 수 제한 코드가 없다(`API-09`, `SEC-03`). Firewall → Rules에서 경로 `/api/design-systems`, 메서드 `POST`에 IP별 요청 수 제한을 건다. 값(분당 몇 회)은 사람이 정한다.
+- [ ] 보안 헤더 3종(`API-10`)이 Production 응답에 있다: `curl -sI https://<운영 주소>/ | grep -iE 'x-content-type-options|referrer-policy|content-security-policy'`
 
 ---
 
@@ -283,6 +301,8 @@ shadcn CLI는 우회 헤더를 붙일 수 없으므로 Preview 보호가 켜져 
 확인 못 함 (실제 계정·배포 없이 문서만 읽었다):
 - Root Directory가 `apps/web`일 때 Vercel이 Node 버전을 어느 `package.json`의 `engines`에서 읽는지. `apps/web`이면 `24.x`, 저장소 루트(`>=24`)라면 문서 표대로 최신 26.x가 될 수 있다. 빌드 로그로 확인한다(§4-5).
 - Corepack 없이 커밋된 `yarnPath`만으로 Yarn 4가 선택되는지(§4-2의 2).
-- Supabase 인증서가 Node 기본 신뢰 저장소로 검증되는지(§2-3).
+- Supabase 인증서가 Node 기본 신뢰 저장소로 검증되는지(§2-3). 안 되면 `DATABASE_CA_CERT`를 쓴다.
+- 연결 풀 값(`max` 3, 연결 대기 5초, 유휴 5초, [data.md](../agents/sensors/environment/data.md) §3)이 Supabase 공유 풀러·Vercel 함수 동시 실행에서 적절한지. 로컬 DB로만 확인했다.
+- Vercel Firewall rate limit 규칙의 요금제별 한도(§4-6).
 - Vercel이 새 프로젝트에 Standard Protection을 기본으로 거는지(팀 기본값에 따른다고만 문서에 있다).
 - Supabase 무료 플랜의 프로젝트 수·백업 범위.

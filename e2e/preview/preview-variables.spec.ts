@@ -33,16 +33,24 @@ test.describe('미리보기 CSS 변수 범위', () => {
     expect(variables).toEqual(cssVars.dark)
   })
 
-  test('결과 화면 → 미리보기 밖(페이지 머리글, 문서 루트)의 --primary는 생성 결과와 다르다', async ({ page, request, createDesignSystem }) => {
+  test('결과 화면 → 미리보기 밖(페이지 머리글, 문서 루트)의 테마 토큰 전부가 결과가 없는 첫 화면과 같다', async ({
+    page,
+    request,
+    createDesignSystem,
+  }) => {
     const created = await createDesignSystem(FINANCE_KR_INPUT)
     const cssVars = await fetchThemeCssVars(request, created.id)
+    // 기대값 출처: 미리보기가 없는 첫 화면의 앱 자체 토큰. 생성 결과의 토큰 이름 전부(light·dark 합집합)를 비교한다
+    const names = [...new Set([...Object.keys(cssVars.light), ...Object.keys(cssVars.dark)])]
+    await page.goto('/')
+    const appHeader = await readCssVariables(page.getByRole('banner'), names)
+    const appRoot = await readCssVariables(page.locator(':root'), names)
+
     await page.goto(designSystemPath(created.id))
     await expect(previewRegion(page, 'light')).toBeVisible()
 
-    const header = await readCssVariables(page.getByRole('banner'), ['primary'])
-    const rootPrimary = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--primary').trim())
-
-    expect(header.primary).not.toBe(cssVars.light.primary)
-    expect(rootPrimary).not.toBe(cssVars.light.primary)
+    expect(await readCssVariables(page.getByRole('banner'), names)).toEqual(appHeader)
+    expect(await readCssVariables(page.locator(':root'), names)).toEqual(appRoot)
+    expect(appHeader.primary).not.toBe(cssVars.light.primary)
   })
 })
