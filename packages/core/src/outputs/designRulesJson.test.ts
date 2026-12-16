@@ -8,7 +8,7 @@ const FINANCE_KR_INPUT = { brandColor: '#2563eb', name: 'acme-bank', domain: 'fi
 const GENERAL_INPUT = { brandColor: '#2563eb', name: 'acme-shop' } as const
 
 // OUT-05 예시의 키와 CHK-03 표의 기본 등급을 옮겨 적음
-const SPEC_KEYS = ['$schema', 'version', 'include', 'exclude', 'tokens', 'rules']
+const SPEC_KEYS = ['version', 'include', 'exclude', 'tokens', 'rules']
 const SPEC_RULES = { DS001: 'error', DS002: 'error', DS003: 'error', DS004: 'warn', DS005: 'error', DS006: 'warn', DS007: 'error' }
 
 describe('designRulesJson (OUT-05)', () => {
@@ -28,7 +28,14 @@ describe('designRulesJson (OUT-05)', () => {
     expect(parsed.version).toBe(1)
     expect(parsed.include).toEqual(['src/**/*.{tsx,jsx}'])
     expect(parsed.exclude).toEqual(['src/components/ui/**'])
-    expect(typeof parsed.$schema).toBe('string')
+  })
+
+  it('배포 주소가 들어가는 $schema 키를 넣지 않는다 (P-01)', () => {
+    const result = generate(GENERAL_INPUT)
+
+    const parsed = JSON.parse(designRulesJson(result))
+
+    expect(parsed).not.toHaveProperty('$schema')
   })
 
   it('rules는 DS001~DS007의 CHK-03 기본 등급을 규칙 번호 순서로 담는다', () => {

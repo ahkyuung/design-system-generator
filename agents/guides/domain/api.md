@@ -30,7 +30,7 @@ interface IDesignSystemResponse {
 - ID = `sha256(정규화된 입력의 정렬된 JSON + "|" + 생성기 주 버전)`의 앞 16자(16진수 소문자).
 - **정렬된 JSON**: 객체 키를 재귀적으로 사전순 정렬한 뒤 공백 없이 직렬화. 키 순서가 달라도 같은 ID가 나와야 한다(테스트).
 - 생성기 주 버전이 바뀌면(결과물이 달라지는 변경) ID도 바뀐다. 부/수 버전 변경은 결과물 형식이 같아야 한다.
-- 해시 계산은 `packages/core`의 순수 함수로 둔다(`createDesignSystemId`). Node `crypto`와 Web Crypto 양쪽에서 같은 값이 나와야 하므로, core는 해시 함수를 주입받는다.
+- 해시 계산은 `packages/core`의 순수 함수로 둔다(`createDesignSystemId`, `packages/core/src/designSystemId.ts`). Node `crypto`와 Web Crypto 양쪽에서 같은 값이 나와야 하므로, core는 해시 함수를 주입받는다. 서버는 Node `crypto`의 SHA-256을 넘긴다(`apps/web/src/server/hash.ts`).
 
 ## API-03. 저장 (Supabase Postgres + Drizzle)
 
@@ -46,7 +46,8 @@ interface IDesignSystemResponse {
 - 결과물(`files`, `report`)은 저장하지 않는다. 조회할 때 `generate(input)`으로 다시 만든다(`P-02`).
 - 저장은 `insert ... on conflict (id) do nothing`. 충돌이면 `200`, 아니면 `201`.
 - 개인정보를 저장하지 않는다(입력에 개인 식별 정보가 없음). 요청 IP, User-Agent도 저장하지 않는다.
-- DB 접근은 `apps/web/src/server/db/`에만 둔다. 라우트 핸들러가 Drizzle을 직접 부르지 않고 저장소 함수(`findDesignSystem`, `saveDesignSystem`)를 거친다.
+- DB 접근은 `apps/web/src/server/db/`와 `apps/web/src/server/repositories/`에만 둔다. 라우트 핸들러가 Drizzle을 직접 부르지 않고 저장소 함수(`findDesignSystem`, `saveDesignSystem`)를 거친다.
+- `id`에는 형식 검사 제약(`^[0-9a-f]{16}$`)을 둔다. 마이그레이션 SQL은 `apps/web/drizzle/`.
 
 ## API-04. 조회
 
@@ -71,13 +72,21 @@ interface IDesignSystemResponse {
 | `GET /registry/:id/price-text.json` | 컴포넌트 항목 (finance) |
 
 - 사용 예: `npx shadcn@latest add https://<배포 주소>/registry/<id>/theme.json`
-- 항목 이름은 `<name>-theme`, `<name>-rules` 형식(`INPUT-02`의 `name` 접두사).
-- 컴포넌트 항목은 `registryDependencies`에 필요한 shadcn 기본 항목을 적는다(예: 없음, `cn`만 사용).
+- 항목 이름은 `<name>-theme`, `<name>-rules`, `<name>-status-badge`, `<name>-price-text` 형식(`INPUT-02`의 `name` 접두사).
+- 도메인에 없는 항목(general의 `status-badge.json`, `price-text.json`)과 모르는 이름은 `404 NOT_FOUND`.
+- 파일 항목의 `target`은 대상 프로젝트 루트 기준 `~/<OUT-01 경로>`다(공식 문서: `~`는 프로젝트 루트). 모든 결과물 파일은 정확히 한 항목에 들어가고 내용은 조회 API의 `files`와 같다.
+
+| 항목 | `type` | 내용 |
+|---|---|---|
+| 테마 | `registry:theme` | `cssVars.light`(`:root`, `radius` 포함), `cssVars.dark`(`.dark`), `cssVars.theme`(`@theme inline`의 `color-*`, `radius-*`) — `theme.css`와 같은 값. 파일 `theme.css`(`registry:file`) |
+| 규칙 | `registry:item` | `AGENTS.md`, `DESIGN.md`, `design-rules.json`, `scripts/check-design-rules.mjs` (모두 `registry:file`) |
+| 컴포넌트 (finance) | `registry:component` | 파일 하나(`registry:component`). `registryDependencies`: `utils`(`cn`)와 이 디자인 시스템의 테마 항목 URL(토큰이 있어야 동작). StatusBadge는 `dependencies`에 `class-variance-authority` |
+| 인덱스 | (`registry.json` 스키마) | `name`(입력 이름), `homepage`(`/registry/<id>`), `items`: 위 항목에서 `$schema`와 파일 내용을 뺀 것 |
 
 ## API-06. 레지스트리 스키마
 
-- 항목 형식은 **shadcn 공식 레지스트리 항목 스키마**를 따른다. 구현할 때 공식 문서에서 스키마와 항목 타입(`registry:theme`, `registry:component`, `registry:file` 등)을 확인하고 URL을 주석으로 남긴다.
-- 스키마 JSON 파일을 테스트 fixture로 저장해 두고 오프라인으로 검증한다(네트워크 없이 테스트가 돌아야 함).
+- 항목 형식은 **shadcn 공식 레지스트리 항목 스키마**를 따른다. 출처: [registry-item.json 문서](https://ui.shadcn.com/docs/registry/registry-item-json), [registry.json 문서](https://ui.shadcn.com/docs/registry/registry-json), 스키마 `https://ui.shadcn.com/schema/registry-item.json`, `https://ui.shadcn.com/schema/registry.json`.
+- 스키마 JSON 파일을 테스트 fixture로 저장해 두고 오프라인으로 검증한다(네트워크 없이 테스트가 돌아야 함). 위치: `apps/web/src/test/__fixtures__/`(받은 날짜·출처는 같은 폴더의 `shadcnSchemas.ts`). 검증기는 라이브러리 없이 필요한 키워드만 다루는 `apps/web/src/test/jsonSchema.ts`이고, 모르는 키워드를 만나면 던진다.
 - 레지스트리 항목 변환은 `packages/core`의 순수 함수(`toRegistryItems(result, baseUrl)`)로 두고 단위 테스트한다.
 
 ## API-07. 오류 형식
@@ -85,7 +94,7 @@ interface IDesignSystemResponse {
 ```ts
 interface IErrorResponse {
   error: {
-    code: 'INVALID_INPUT' | 'NOT_FOUND' | 'GENERATOR_VERSION_MISMATCH' | 'PAYLOAD_TOO_LARGE' | 'INTERNAL'
+    code: 'INVALID_INPUT' | 'NOT_FOUND' | 'GENERATOR_VERSION_MISMATCH' | 'PAYLOAD_TOO_LARGE' | 'FORBIDDEN_ORIGIN' | 'INTERNAL'
     message: string
     issues?: { path: string; message: string }[] // INVALID_INPUT일 때 zod 오류를 변환
   }
@@ -93,16 +102,19 @@ interface IErrorResponse {
 ```
 
 - `500`일 때 내부 오류 내용(스택, SQL)을 응답에 넣지 않는다.
+- 상태 코드: `INVALID_INPUT` 400(본문이 JSON이 아님, 입력 검증 실패, 경로 `id` 형식 오류), `FORBIDDEN_ORIGIN` 403(`API-08`), `NOT_FOUND` 404, `GENERATOR_VERSION_MISMATCH` 409, `PAYLOAD_TOO_LARGE` 413, `INTERNAL` 500.
+- 타입은 `apps/web/src/lib/api/designSystem.interface.ts`, 변환은 `apps/web/src/server/http/apiError.ts`(`ApiError`, `toErrorResponse`).
 
 ## API-08. 출처 제한 (CORS)
 
-- `POST /api/design-systems`: 허용 출처 목록(`ALLOWED_ORIGINS` 환경변수, 쉼표 구분)에 있는 브라우저 요청만 받는다. `Origin` 헤더가 목록에 없으면 `403`. `Origin`이 없는 서버 간 요청은 허용한다.
+- `POST /api/design-systems`: 허용 출처 목록(`ALLOWED_ORIGINS` 환경변수, 쉼표 구분)에 있는 브라우저 요청만 받는다. `Origin` 헤더가 목록에 없으면 `403 FORBIDDEN_ORIGIN`. `Origin`이 없는 서버 간 요청은 허용한다. 같은 출처의 화면도 `POST`에 `Origin`을 붙이므로 사이트 자신의 출처를 목록에 넣는다.
+- 허용 출처에는 `Access-Control-Allow-Origin: <그 출처>`와 `Vary: Origin`을 붙이고(오류 응답 포함), 교차 출처 preflight(`OPTIONS`)에 `204`로 답한다. 목록 밖 출처의 preflight는 `403`.
 - `GET /api/design-systems/:id`, `GET /registry/**`: 누구나 읽을 수 있다(`Access-Control-Allow-Origin: *`). 레지스트리는 CLI가 가져가야 하므로 공개다.
 - 테스트: 허용 목록 밖 출처의 `POST` → `403`.
 
 ## API-09. 요청 제한
 
-- 요청 본문 최대 2KB. 넘으면 `413`(`PAYLOAD_TOO_LARGE`).
+- 요청 본문 최대 2KB(2048바이트). 넘으면 `413`(`PAYLOAD_TOO_LARGE`). JSON 파싱 전에 검사한다: `Content-Length`가 넘으면 본문을 읽지 않고, 헤더가 없어도 읽은 바이트가 넘는 순간 멈춘다.
 - v0.1은 인증과 요청 수 제한이 없다. 공개 배포 전에 Vercel 방화벽 규칙이나 미들웨어로 추가할지 결정한다(README "한계"에 적음).
 
 ## 환경변수
@@ -113,10 +125,17 @@ interface IErrorResponse {
 | `ALLOWED_ORIGINS` | `API-08` | Vercel 환경변수 |
 | `NEXT_PUBLIC_SITE_URL` | 레지스트리 URL 생성 | Vercel 환경변수 |
 
-로컬은 `vercel env pull .env.local`로 받는다. E2E와 통합 테스트는 원격 DB를 쓰지 않는다(`agents/sensors/environment/data.md`).
+로컬은 `vercel env pull .env.local`로 받거나, 로컬 DB만 쓸 때는 `apps/web/.env.example`을 `apps/web/.env.local`로 복사한다. 서버는 이 값들을 `apps/web/src/server/env.ts`에서 요청을 처리할 때 검증한다(빌드 때는 없어도 된다). E2E와 통합 테스트는 원격 DB를 쓰지 않는다(`agents/sensors/environment/data.md`).
 
 ## 테스트 기준 (DONE-04)
 `README.md`의 DONE-04 시나리오 5개 + ID 키 순서 무관 + CORS 거절 + 본문 크기 제한.
+
+| 무엇 | 어디 | 명령 |
+|---|---|---|
+| DONE-04 시나리오 1~5, 409, 허용 출처 저장 | `apps/web/src/app/**/route.integration.test.ts` (로컬 DB) | `yarn db:start && yarn workspace @dsg/web test:integration` |
+| ID 규칙·키 순서 무관 | `packages/core/src/designSystemId.test.ts`, `apps/web/src/server/hash.test.ts` | `yarn test` |
+| 출처 거절, 2KB, 오류 형식, 500에 내부 내용 없음 | `apps/web/src/app/**/route.test.ts`, `apps/web/src/server/http/*.test.ts` | `yarn test` |
+| 레지스트리 항목 스키마 (오프라인) | `packages/core/src/registry/registry.test.ts`, `apps/web/src/test/shadcnRegistrySchema.test.ts` | `yarn test` |
 
 ## E2E 시나리오
 

@@ -12,7 +12,7 @@
 - [x] T4. core: 대비 검증과 보정
 - [x] T5. core: 결과물 생성
 - [x] T6. checker: 규칙 검사
-- [ ] T7. api: 앱 골격, 생성 API와 레지스트리
+- [x] T7. api: 앱 골격, 생성 API와 레지스트리
 - [ ] T8. web: 생성기 화면과 E2E
 - [ ] T9. 데모 전후 비교 (👤 포함)
 - [ ] T10. README
@@ -126,6 +126,7 @@
 
 - **관련 스펙:** `API-01`~`09`, `P-02`, [data.md](../../sensors/environment/data.md), [code/server.md](../code/server.md)
 - **먼저 정할 것(👤):** 로컬 DB 실행 방법. 이 컴퓨터에는 Docker도 Postgres도 없다. 후보는 태스크 시작 때 비교해서 묻는다
+  - **결정:** Homebrew `postgresql@17` 하나를 `yarn db:start`(`tools/local-db.mjs`)로 `localhost:54329`에 띄운다. 개발은 `dsg_dev`, 통합 테스트는 실행마다 `dsg_test_<난수>`. Docker용 `docker-compose.yml`은 같은 포트의 대안(미검증). [data.md](../../sensors/environment/data.md) §1
 - **할 일**
   - `apps/web`: Next.js(App Router, `src/`) 최소 골격을 직접 작성한다(`create-next-app` 생성물 전체를 들이지 않는다). 의존성은 게이트를 거친다
   - `src/server/db/schema.ts`(Drizzle, `design_systems` 테이블), 마이그레이션 생성, `src/server/repositories/`, `src/server/services/`
@@ -134,6 +135,7 @@
   - 레지스트리 변환은 `@dsg/core`의 순수 함수로. **shadcn 레지스트리 스키마를 공식 문서에서 확인**하고 fixture로 저장, URL을 주석에
   - 통합 테스트(`*.integration.test.ts`): 로컬 DB에서만, 원격 주소면 거부
   - T5에서 남긴 자리표시 두 곳을 정한다: 결과물 `design-rules.json`의 `$schema` 주소와 `DESIGN.md`의 재생성 안내(생성기 URL + ID). `generate`에 사이트 주소·ID를 넘기는 옵션을 둘지, 두 항목을 결과물에서 뺄지 태스크 시작 때 정한다
+    - **결정:** 결과물에서 뺀다(`P-01`). `design-rules.json`에 `$schema`를 넣지 않고(검사기는 허용 키로 계속 받음), `DESIGN.md` 재생성 안내는 정규화 입력 JSON과 생성기 버전만 둔다(`OUT-04`, `OUT-05`)
 - **완료 조건**
   - [ ] `DONE-04`의 다섯 시나리오가 통합 테스트로 통과
   - [ ] ID가 키 순서와 무관 (같은 내용, 다른 키 순서 → 같은 ID)

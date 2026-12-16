@@ -16,9 +16,13 @@
 | 이름 | 용도 | 없을 때 |
 |---|---|---|
 | `JEV_API_KEY` | 라우터 훅의 판정 모델 | 판정 없이 기준표만 주입, 세션 모델이 판단 |
-| `DATABASE_URL` | 앱 DB 연결 (Supabase 연결 풀러) | 앱이 뜨지 않음 |
+| `DATABASE_URL` | 앱 DB 연결 (Supabase 연결 풀러, 로컬은 `localhost:54329`) | 앱이 뜨지 않음 |
 | `ALLOWED_ORIGINS` | 생성 API 출처 제한 | 앱이 뜨지 않음 |
 | `NEXT_PUBLIC_SITE_URL` | 레지스트리 URL | 앱이 뜨지 않음 |
+| `PG_BIN` | (선택, 비밀 아님) `yarn db:start`가 쓸 Postgres 바이너리 폴더 | `PATH` → `/opt/homebrew/opt/postgresql@17/bin` 순서로 찾음 |
+
+- 앱의 세 값(`DATABASE_URL`, `ALLOWED_ORIGINS`, `NEXT_PUBLIC_SITE_URL`)은 요청을 처리할 때 `apps/web/src/server/env.ts`가 검증한다. 없으면 요청이 `500`이 된다(빌드는 된다).
+- 예시 파일: `apps/web/.env.example`(로컬 DB 값, 비밀 없음, 커밋), 루트 `.env.e2e`(E2E, 비밀 없음, 커밋).
 
 ## 3. 훅이 `JEV_API_KEY`를 찾는 순서
 1. 셸 환경변수

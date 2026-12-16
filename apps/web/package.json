@@ -1,0 +1,32 @@
+{
+  "name": "@dsg/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "yarn run -T tsc -p tsconfig.json --noEmit",
+    "test": "yarn run -T vitest run",
+    "test:integration": "yarn run -T vitest run --config vitest.integration.config.ts",
+    "db:generate": "NODE_OPTIONS=--conditions=react-server drizzle-kit generate",
+    "db:migrate": "NODE_OPTIONS=--conditions=react-server drizzle-kit migrate"
+  },
+  "dependencies": {
+    "@dsg/core": "workspace:*",
+    "drizzle-orm": "0.45.4",
+    "next": "16.5.1",
+    "pg": "8.23.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/pg": "8.23.1",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.11"
+  }
+}

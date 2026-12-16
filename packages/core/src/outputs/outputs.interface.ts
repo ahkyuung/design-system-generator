@@ -10,3 +10,11 @@ export interface IOutputContext {
   tokens: ITokenSet
   report: IContrastReport
 }
+
+export type TCssVariable = readonly [name: string, value: string]
+
+export interface IThemeVariables {
+  light: TCssVariable[]
+  dark: TCssVariable[]
+  theme: TCssVariable[]
+}

@@ -16,6 +16,8 @@ node scripts/check-design-rules.mjs [--cwd <dir>] [--config <path>] [--json]
 
 설정 파일이 없으면 기본 설정(모든 규칙 기본 등급, `tokens` 비어 있음 → `DS003` 끔)으로 돌고 경고 한 줄을 출력한다.
 
+설정 파일에 올 수 있는 키는 `version`, `include`, `exclude`, `tokens`, `rules`, `$schema`다. 그 밖의 키는 형식 오류로 본다(오타가 조용히 무시되지 않게). `$schema`는 생성기가 넣지 않지만(`OUT-05`), 사용자가 편집기용으로 적을 수 있으므로 허용한다.
+
 ## CHK-02. 무엇을 읽나
 
 파일마다 다음 위치의 문자열을 추출한다. AST 파서 없이 정규식과 간단한 토크나이저로 처리한다(`CHK-07`).

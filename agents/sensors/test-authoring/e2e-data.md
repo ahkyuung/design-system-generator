@@ -2,7 +2,7 @@
 
 ## 1. DB: 실행마다 버리는 로컬 Postgres
 
-- E2E는 **로컬 Docker Postgres**만 쓴다. Supabase(미리보기·운영)에 연결하지 않는다.
+- E2E는 **로컬 Postgres**(`yarn db:start`, `localhost:54329`)만 쓴다. 실행 방법은 [data.md](../environment/data.md) §1. Supabase(미리보기·운영)에 연결하지 않는다.
 - 전체 실행(`globalSetup`)마다 새 데이터베이스 `dsg_e2e_<타임스탬프>`를 만들고 Drizzle 마이그레이션을 적용한다. 끝나면(`globalTeardown`) 지운다. 이전 실행의 데이터가 남지 않는다.
 - 앱 서버(`webServer`)는 이 데이터베이스 주소를 `DATABASE_URL`로 받아 뜬다.
 

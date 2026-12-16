@@ -1,10 +1,6 @@
 import type { IOutputContext } from './outputs.interface'
 import { getTokenNames } from './outputs.util'
 
-// TODO(T11): 배포 주소가 정해지면 실제 스키마 주소로 교체
-/** OUT-05 */
-const DESIGN_RULES_SCHEMA_URL = 'https://<배포 주소>/schemas/design-rules.json'
-
 /** OUT-05 */
 const DESIGN_RULES_VERSION = 1
 
@@ -27,9 +23,9 @@ const DEFAULT_RULE_LEVELS = {
 
 const JSON_INDENT = 2
 
+/** 생성한 곳에 따라 결과가 달라지지 않게 `$schema` 제외 (P-01) */
 export const designRulesJson = (context: Readonly<IOutputContext>): string => {
   const config = {
-    $schema: DESIGN_RULES_SCHEMA_URL,
     version: DESIGN_RULES_VERSION,
     include: DESIGN_RULES_INCLUDE,
     exclude: DESIGN_RULES_EXCLUDE,

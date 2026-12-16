@@ -96,4 +96,12 @@ describe('designMd (OUT-04)', () => {
     expect(markdown).toContain(JSON.stringify(result.input, null, 2))
     expect(markdown).toContain(`design-system-generator ${result.generatorVersion}`)
   })
+
+  it('생성한 곳에 따라 달라지는 주소를 넣지 않는다 (P-01)', () => {
+    const result = generate(FINANCE_KR_INPUT)
+
+    const markdown = designMd(result)
+
+    expect(markdown).not.toMatch(/https?:\/\//)
+  })
 })

@@ -27,6 +27,35 @@ jobs:
       - run: yarn test
       - run: yarn build
 
+  # API 통합 테스트 (UNIT-01, checks.md ①-b). 로컬과 같은 포트 54329의 Postgres 서비스 컨테이너를 쓴다(data.md §1).
+  # 계정은 로컬 전용 값이고 비밀이 아니다. 테스트가 실행마다 dsg_test_<난수> DB를 만들고 지운다.
+  api-integration:
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:54329/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn workspace @dsg/web test:integration
+
   # 수동 전용: 유료 모델 호출이 있다. PR·push에서는 실행되지 않는다.
   router-eval:
     if: github.event_name == 'workflow_dispatch'

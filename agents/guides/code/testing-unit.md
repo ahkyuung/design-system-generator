@@ -10,7 +10,7 @@ Vitest + Testing Library로 쓰는 테스트의 규칙. E2E는 [test-authoring/R
 | 단위 | `@dsg/core`, `@dsg/checker`, 유틸, 훅, 컴포넌트 | 대상 옆 `X.test.ts(x)` | 없음 |
 | 통합 | 라우트 핸들러 + 서비스 + 저장소 | `route.ts` 옆 `route.integration.test.ts` | 로컬 Postgres ([data.md](../../sensors/environment/data.md)) |
 
-- 통합 테스트는 접미사로 구분해 `yarn test`(DB 없음)와 따로 돈다.
+- 통합 테스트는 접미사로 구분해 `yarn test`(DB 없음)와 따로 돈다: `yarn db:start && yarn workspace @dsg/web test:integration`. 라우트 핸들러를 `Request` 객체로 직접 부른다(HTTP 서버를 띄우지 않는다). 공용 도구는 `apps/web/src/test/integration/`.
 - 테스트 파일은 대상과 같은 폴더에 둔다([files.md](files.md) FILE-09).
 
 검사: code-reviewer

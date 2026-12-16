@@ -2,7 +2,6 @@ import type { IOklch } from '../color/color.interface'
 import { formatOklch, oklchToHex } from '../color/oklch'
 import type { TCheckStatus } from '../contrast-checks.constant'
 import { CHECK_STATUSES } from '../contrast-checks.constant'
-import { GENERATOR_MAJOR } from '../generator.constant'
 import { DEFAULT_PRICE_CONVENTION, RADIUS_VALUES } from '../input'
 import type { TPalette } from '../palette'
 import { DOMAIN_PALETTE_NAMES, PALETTE_STEPS } from '../palette.constant'
@@ -154,12 +153,11 @@ const createRegenerateSection = (context: Readonly<IOutputContext>): string[] =>
     ...(input.priceConvention ? { priceConvention: input.priceConvention } : {}),
     radius: input.radius,
   }
-  // TODO(T11): 배포 주소가 정해지면 생성기 URL과 공유 주소 안내 추가
+  // 배포 주소가 결과물에 들어가면 생성한 곳에 따라 결과가 달라지므로 생성기 주소와 ID는 넣지 않음
   return [
     '## 다시 생성하기',
     '',
     `${GENERATOR_NAME} ${generatorVersion}에 아래 입력을 넣으면 같은 결과물이 나온다. 결과물 파일은 직접 고치지 말고 입력을 바꿔 다시 생성한다.`,
-    `디자인 시스템 ID는 이 입력과 생성기 주 버전(${GENERATOR_MAJOR})으로 정해지므로, 같은 입력이면 같은 ID와 공유 주소가 나온다.`,
     '',
     '```json',
     JSON.stringify(orderedInput, null, 2),

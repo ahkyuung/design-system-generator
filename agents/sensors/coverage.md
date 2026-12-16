@@ -13,9 +13,11 @@
 | `packages/core/src/tokens.ts` | `SEM-*` |
 | `packages/core/src/color/contrast.ts`, `packages/core/src/contrast-checks.ts` | `CON-*` |
 | `packages/core/src/generate.ts`, `packages/core/src/outputs/**` | `OUT-*` |
+| `packages/core/src/designSystemId.ts` | `API-02` |
 | `packages/core/src/registry/**` | `API-05`, `API-06` |
 | `packages/checker/**` | `CHK-*`, `DS*` |
-| `apps/web/src/app/api/**`, `apps/web/src/server/**` | `API-*` |
+| `apps/web/src/app/api/**`, `apps/web/src/server/**`, `apps/web/drizzle/**` | `API-*` |
+| `apps/web/src/test/**` | `API-*` (테스트 도구: 로컬 DB, 스키마 검증기, shadcn 스키마 fixture) |
 | `apps/web/src/app/registry/**` | `API-05`, `API-06`, `API-08` |
 | `apps/web/src/features/generator/**` | `WEB-01`, `WEB-02` |
 | `apps/web/src/features/preview/**`, `apps/web/src/components/domain/**` | `WEB-03`, `WEB-04`, `SEM-02`, `OUT-06` |
@@ -34,7 +36,7 @@
 | `CON-*` | `packages/core` contrast 테스트 | `E2E-RPT-01~04` |
 | `OUT-*` | `packages/core` generate·outputs 스냅샷 | `E2E-EXP-01~03` |
 | `CHK-*`, `DS*` | `packages/checker` fixture 테스트 | 없음 |
-| `API-*` | `apps/web` API 통합 테스트 | `E2E-REG-01~05` |
+| `API-*` | `apps/web` 단위(`*.test.ts`)·통합(`*.integration.test.ts`) 테스트, `packages/core` designSystemId·registry 테스트 | `E2E-REG-01~05` |
 | `WEB-*` | 컴포넌트 단위 테스트(필요 시) | `E2E-GEN-10~13`, `E2E-A11Y-01~04` |
 | `DEMO-*` | 없음 | 없음 (`yarn check:examples`) |
 

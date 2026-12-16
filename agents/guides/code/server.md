@@ -117,13 +117,14 @@ v0.1은 Server Actions를 쓰지 않는다. 생성 API는 CLI·다른 클라이�
 
 ## SRV-09. 환경변수는 한 파일에서 읽는다
 
-- 서버 환경변수는 `server/env.ts`에서 zod로 한 번 검증해 export한다. 다른 파일에서 `process.env`를 읽지 않는다.
+- 서버 환경변수는 `server/env.ts`의 `getServerEnv()`가 zod로 검증해 돌려준다. 다른 파일에서 `process.env`를 읽지 않는다.
+- 모듈을 불러올 때가 아니라 부를 때 검증한다. `next build`는 라우트 모듈을 불러오지만 빌드 환경에는 런타임 환경변수가 없을 수 있다.
 - 클라이언트에서 쓸 값은 `NEXT_PUBLIC_` 접두사만. 키 목록과 출처는 [secrets.md](../../sensors/environment/secrets.md).
 
 ```ts
 // ✅
-import { env } from '@/server/env'
-const origins = env.ALLOWED_ORIGINS
+import { getServerEnv } from '@/server/env'
+const origins = getServerEnv().ALLOWED_ORIGINS
 // ❌
 const origins = process.env.ALLOWED_ORIGINS?.split(',') ?? []
 ```

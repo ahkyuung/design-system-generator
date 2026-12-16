@@ -89,13 +89,12 @@ Tailwind v4 문법으로 쓴다.
 2. 팔레트 표: 단계별 OKLCH 값과 hex
 3. 토큰 표: light/dark 값과 가리키는 팔레트 단계
 4. 대비 리포트 요약: 전체 쌍 수, pass/adjusted/warn/fail 개수, adjusted·warn·fail 항목 목록(from → to 포함)
-5. 재생성 방법 (생성기 URL + ID)
+5. 재생성 방법: 정규화된 입력 JSON과 생성기 버전. 생성기 URL과 ID는 넣지 않는다(`P-01`: 배포 주소가 결과물에 들어가면 같은 입력이라도 생성한 곳에 따라 결과가 달라진다)
 
 ## OUT-05. `design-rules.json` (검사 설정)
 
 ```json
 {
-  "$schema": "https://<배포 주소>/schemas/design-rules.json",
   "version": 1,
   "include": ["src/**/*.{tsx,jsx}"],
   "exclude": ["src/components/ui/**"],
@@ -110,6 +109,7 @@ Tailwind v4 문법으로 쓴다.
 - `tokens`는 생성된 색 토큰 이름 전부(검사기가 `DS003` 판정에 쓴다).
 - `src/components/ui/**`(shadcn이 설치한 원본)는 기본으로 검사에서 뺀다.
 - 규칙 등급은 사용자가 바꿀 수 있다(`"off"` 포함).
+- 생성기는 `$schema` 키를 넣지 않는다(`P-01`, 배포 주소를 결과물에 넣지 않는다). 검사기는 `$schema`를 허용 키로 계속 받는다. 사용자가 편집기용 스키마 주소를 직접 적어도 형식 오류가 나지 않게 하려는 것이다(`CHK-01`).
 
 ## OUT-06. 도메인 컴포넌트 (finance)
 

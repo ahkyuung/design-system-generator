@@ -1,5 +1,4 @@
 {
-  "$schema": "https://<배포 주소>/schemas/design-rules.json",
   "version": 1,
   "include": [
     "src/**/*.{tsx,jsx}"

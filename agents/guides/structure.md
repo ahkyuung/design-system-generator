@@ -46,8 +46,10 @@ src/
   features/<기능>/         # 화면 기능 단위: 컴포넌트, 훅, 상태, 상수
   components/ui/           # shadcn 원본 (CLI로 추가, 직접 수정 최소화)
   components/domain/       # StatusBadge, PriceText (core 템플릿과 같은 구현)
-  server/                  # 서버 전용: db/(Drizzle), repositories, 서비스
-  lib/                     # 공용 유틸 (cn 등)
+  server/                  # 서버 전용: db/(Drizzle), repositories, services, http/(오류·요청·응답 변환), env.ts, hash.ts
+  lib/                     # 공용 유틸 (cn 등), api/(API 계약 타입)
+  test/                    # 테스트 도구: 로컬 DB 주소·원격 거부, JSON 스키마 검증기, __fixtures__/(shadcn 스키마), integration/
+drizzle/                   # drizzle-kit이 만든 마이그레이션 SQL (손으로 고치지 않음, Biome 제외)
 ```
 
 - `server/`는 `import 'server-only'`로 클라이언트 번들에 섞이지 않게 한다.

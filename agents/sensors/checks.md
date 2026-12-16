@@ -7,13 +7,14 @@
 | 단계 | 언제 | 명령 |
 |---|---|---|
 | ① 작업 단위 | 커밋할 때마다 | `yarn lint && yarn typecheck && yarn test` (바뀐 패키지만 돌릴 땐 `yarn workspace <pkg> test`) |
+| ①-b 통합 테스트 | API·DB(`apps/web/src/app/**`, `apps/web/src/server/**`, `apps/web/drizzle/**`)를 바꿨을 때 | `yarn db:start && yarn workspace @dsg/web test:integration` (끝나면 `yarn db:stop`). 로컬 DB만, [data.md](environment/data.md) §1 |
 | ② 새 E2E burn-in | 태스크 마지막 커밋 전, 새로 쓰거나 고친 스펙 | `yarn e2e:burn-in <spec...>` ([e2e-common.md](test-authoring/e2e-common.md) §9) |
 | ③ 범위 E2E | 태스크 마지막 커밋 전 | `yarn test:e2e:scope` — 바뀐 파일이 닿는 스펙만 |
 | ④ 전체 E2E | 사용자가 명시할 때, CI | `yarn e2e` |
 | ⑤ 하네스 | 하네스 파일(AGENTS.md, agents/, .claude/, tools/)을 바꿨을 때 | `yarn harness:check` |
 | ⑥ 의존성 감사 | 의존성을 바꿨을 때 | `yarn npm audit --all --recursive` |
 
-> 활성 조건: ①은 지금 돈다(`yarn test`는 Vitest로 `packages/*` 단위 테스트를 실행, `apps/*`는 앱이 생기면 같은 설정에 잡힌다). ②~④(E2E)는 앱 생성 후. ⑤와 ⑥도 돈다.
+> 활성 조건: ①은 지금 돈다(`yarn test`는 Vitest로 `packages/*`와 `apps/web`의 단위 테스트를 실행, 통합 테스트는 빼고). ①-b는 로컬 Postgres가 있을 때 돈다. ②~④(E2E)는 Playwright 설정(T8) 후. ⑤와 ⑥도 돈다.
 
 ## 2. `yarn harness:check`가 하는 일
 
@@ -40,5 +41,5 @@
 
 ## 4. CI
 
-- 원격 저장소가 생기면 PR·push마다 `harness-ci.yml`이 `yarn harness:check`, `yarn test`, `yarn build`를 돈다. 지금은 로컬 실행(①, ⑤)이 정본이다.
+- 원격 저장소가 생기면 PR·push마다 `harness-ci.yml`이 `yarn harness:check`, `yarn test`, `yarn build`, 통합 테스트(①-b, Postgres 서비스 컨테이너 `localhost:54329`)를 돈다. 지금은 로컬 실행(①, ①-b, ⑤)이 정본이다.
 - 앱이 생기면 같은 워크플로에 ④를 추가한다.

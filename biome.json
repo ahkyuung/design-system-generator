@@ -17,6 +17,7 @@
       "!**/coverage",
       "!**/*.d.ts",
       "!**/.harness",
+      "!apps/web/drizzle/**",
       "!.agents/**",
       "!.codex/**",
       "!.claude/skills/security-audit/**",
