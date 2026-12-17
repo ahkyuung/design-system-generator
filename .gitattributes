@@ -1,0 +1,7 @@
+# GitHub 언어 통계에서 가져온 코드와 생성물 제외
+.claude/skills/security-audit/** linguist-vendored
+.agents/** linguist-generated
+.codex/** linguist-generated
+packages/core/src/__snapshots__/** linguist-generated
+packages/core/src/outputs/checkDesignRulesMjs.constant.ts linguist-generated
+examples/withdrawal-after/** linguist-generated
